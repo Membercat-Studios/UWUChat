@@ -1,0 +1,122 @@
+package basementhost.randomchad;
+
+import basementhost.randomchad.command.UWUChatCommand;
+import basementhost.randomchad.lang.LanguageManager;
+import basementhost.randomchad.listener.ChatListener;
+import basementhost.randomchad.listener.PlayerSessionListener;
+import basementhost.randomchad.manager.PlayerAccessManager;
+import basementhost.randomchad.manager.PlayerStateManager;
+import basementhost.randomchad.manager.RewardManager;
+import basementhost.randomchad.manager.SettingsManager;
+import basementhost.randomchad.model.RuntimeSnapshot;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
+import java.util.logging.Level;
+
+public final class UWUChatFork extends JavaPlugin {
+	private SettingsManager settingsManager;
+	private LanguageManager languageManager;
+	private PlayerStateManager playerStateManager;
+	private PlayerAccessManager playerAccessManager;
+	private RewardManager rewardManager;
+	private ChatListener chatListener;
+
+	@Override
+	public void onEnable() {
+		try {
+			// Create defaults only when resources files are not generated
+			saveDefaultConfig();
+			settingsManager = new SettingsManager(this);
+			languageManager = new LanguageManager(this);
+			if (!reloadPluginSettings()) {
+				return;
+			}
+			playerStateManager = new PlayerStateManager(this, settingsManager.snapshot().settings().persistPlayers());
+			playerAccessManager = new PlayerAccessManager(this);
+			rewardManager = new RewardManager(this);
+			chatListener = new ChatListener(this);
+			registerCommands();
+			getServer().getPluginManager().registerEvents(chatListener, this);
+			getServer().getPluginManager().registerEvents(new PlayerSessionListener(playerAccessManager), this);
+			getComponentLogger().info(languageManager.getMessage("plugin.enabled"));
+			// link with other "Chad" series plugin (more to come)
+			if (getServer().getPluginManager().getPlugin("Chadchat") != null) {
+				getLogger().info("Chadchat detected: moderation sees transformed text; plain-text rebuilding removes colors. "
+						+ "Rewards are skipped when it takes over a cancelled chat event.");
+			}
+		} catch (IOException | InvalidConfigurationException | RuntimeException exception) {
+			getLogger().log(Level.SEVERE, "UWUChat could not start. Existing configuration and player files were not replaced.", exception);
+			getServer().getPluginManager().disablePlugin(this);
+		}
+	}
+
+	@Override
+	public void onDisable() {
+		if (chatListener != null) {
+			chatListener.clear();
+		}
+		if (playerAccessManager != null) {
+			playerAccessManager.clear();
+		}
+		if (rewardManager != null) {
+			rewardManager.clear();
+		}
+		if (playerStateManager != null) {
+			playerStateManager.close();
+		}
+		if (languageManager != null && settingsManager != null && settingsManager.snapshot() != null) {
+			getComponentLogger().info(languageManager.getMessage("plugin.disabled"));
+		}
+	}
+
+	private void registerCommands() {
+		UWUChatCommand handler = new UWUChatCommand(this);
+		for (String name : List.of("uwuchat", "uwuchattoggle", "uwuchatreload")) {
+			PluginCommand command = Objects.requireNonNull(getCommand(name), "Missing command in plugin.yml: " + name);
+			command.setExecutor(handler);
+			command.setTabCompleter(handler);
+		}
+	}
+
+	public boolean reloadPluginSettings() throws IOException, InvalidConfigurationException {
+		RuntimeSnapshot prepared = settingsManager.prepare(languageManager);
+		settingsManager.publish(prepared);
+		if (playerStateManager != null) {
+			playerStateManager.setPersistenceEnabled(prepared.settings().persistPlayers());
+		}
+		if (!prepared.settings().enabled()) {
+			getComponentLogger().warn(languageManager.getMessage("plugin.disabled-by-config"));
+			getServer().getPluginManager().disablePlugin(this);
+			return false;
+		}
+		if (prepared.settings().debug()) {
+			getLogger().info("Published settings and language revision " + prepared.revision() + ".");
+		}
+		return true;
+	}
+
+	public SettingsManager getSettingsManager() {
+		return settingsManager;
+	}
+
+	public LanguageManager getLanguageManager() {
+		return languageManager;
+	}
+
+	public PlayerStateManager getPlayerStateManager() {
+		return playerStateManager;
+	}
+
+	public PlayerAccessManager getPlayerAccessManager() {
+		return playerAccessManager;
+	}
+
+	public RewardManager getRewardManager() {
+		return rewardManager;
+	}
+}

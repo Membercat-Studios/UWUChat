@@ -1,0 +1,47 @@
+# UWUChat English messages. Minimessages supported.
+# Placeholder values, including error details, are always inserted as literal text.
+plugin:
+  enabled: "<green>UWUChat has been enabled.</green>"
+  disabled: "<yellow>UWUChat has been disabled.</yellow>"
+  disabled-by-config: "<yellow>UWUChat is disabled because <white>enable</white> is false. Edit config.yml and restart the server to enable it again.</yellow>"
+
+command:
+  info:
+    header: "<gold><bold>{name}</bold></gold>"
+    version: "<gray>Version: <white>{version}</white></gray>"
+    author: "<gray>Author: <white>{author}</white></gray>"
+    language: "<gray>Language: <white>{language}</white></gray>"
+    status: "<gray>Status: <green>enabled</green></gray>"
+    help: "<gray>Commands: <white>/{label} status</white>, <white>/{label} toggle [on|off]</white>, <white>/{label} setchance [player] 0–1</white>, <white>/{label} reload</white></gray>"
+  no-permission: "<red>You do not have permission to use this command.</red>"
+  player-only: "<red>Only players can view or change their own settings.</red>"
+  usage: "<yellow>Usage: /uwuchat [status|toggle|setchance|reload]</yellow>"
+  toggle-usage: "<yellow>Usage: /{label} [on|off]</yellow>"
+  toggle-updated: "<green>Transformations of your messages are now {state}. Check /uwuchat status for your current chance.</green>"
+  reload-success: "<green>UWUChat settings and language files have been reloaded.</green>"
+  reload-failed: "<red>Reload failed. The previous settings are still active. Details: {error}</red>"
+  status:
+    header: "<gold>Your UwU chat status</gold>"
+    personal: "<gray>Personal participation: <white>{state}</white></gray>"
+    tier: "<gray>Highest permission tier: <white>{tier}</white></gray>"
+    effective-chance: "<gray>Current translation chance: <white>{chance}%</white></gray>"
+    saved-chance: "<gray>Saved translation chance: <white>{chance}%</white></gray>"
+    bypass: "<gray>Bypass: <white>{state}</white></gray>"
+    global: "<gray>Global transformations: <white>{state}</white></gray>"
+  setchance:
+    usage: "<yellow>Usage: /uwuchat setchance [player] 0–1. Example: 0.6 means 60%.</yellow>"
+    invalid: "<red>Enter a decimal from 0 to 1 with up to four decimal places. Example: 0.6 means 60%.</red>"
+    outside-range: "<red>That chance is outside your allowed ranges: {ranges}.</red>"
+    saved: "<green>Your saved translation chance is now {chance}%.</green>"
+    player-not-found: "<red>Could not find {player}. Use their exact account name or ask them to join.</red>"
+    overwrite-success: "<green>Set the saved translation chance for {player} to {chance}%.</green>"
+    overwritten: "<yellow>An operator set your saved translation chance to {chance}%.</yellow>"
+
+state:
+  'on': "on"
+  'off': "off"
+  tier:
+    none: "none"
+    low: "low"
+    medium: "medium"
+    high: "high"

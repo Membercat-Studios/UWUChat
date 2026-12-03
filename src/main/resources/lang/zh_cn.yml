@@ -1,0 +1,47 @@
+# UWUChat Simplified Chinese messages. Minimessages supported.
+# Placeholder values, including error details, are always inserted as literal text.
+plugin:
+  enabled: "<green>UWUChat 已启用。</green>"
+  disabled: "<yellow>UWUChat 已停用。</yellow>"
+  disabled-by-config: "<yellow>UWUChat 已停用，因为 <white>enable</white> 为 false。请修改 config.yml 后正常重启服务器，以重新启用。</yellow>"
+
+command:
+  info:
+    header: "<gold><bold>{name}</bold></gold>"
+    version: "<gray>版本：<white>{version}</white></gray>"
+    author: "<gray>作者：<white>{author}</white></gray>"
+    language: "<gray>语言：<white>{language}</white></gray>"
+    status: "<gray>状态：<green>已启用</green></gray>"
+    help: "<gray>指令：<white>/{label} status</white>、<white>/{label} toggle [on|off]</white>、<white>/{label} setchance [玩家] 0–1</white>、<white>/{label} reload</white></gray>"
+  no-permission: "<red>你没有使用此指令的权限。</red>"
+  player-only: "<red>只有玩家可以查看或修改自己的设置。</red>"
+  usage: "<yellow>用法：/uwuchat [status|toggle|setchance|reload]</yellow>"
+  toggle-usage: "<yellow>用法：/{label} [on|off]</yellow>"
+  toggle-updated: "<green>你的聊天转换已{state}。使用 /uwuchat status 查看当前概率。</green>"
+  reload-success: "<green>UWUChat 的设置和语言文件已重新加载。</green>"
+  reload-failed: "<red>重载失败，仍使用之前的设置。详细信息：{error}</red>"
+  status:
+    header: "<gold>你的 UwU 聊天状态</gold>"
+    personal: "<gray>个人参与：<white>{state}</white></gray>"
+    tier: "<gray>最高权限档位：<white>{tier}</white></gray>"
+    effective-chance: "<gray>当前触发概率：<white>{chance}%</white></gray>"
+    saved-chance: "<gray>保存的触发概率：<white>{chance}%</white></gray>"
+    bypass: "<gray>跳过转换：<white>{state}</white></gray>"
+    global: "<gray>全局文字转换：<white>{state}</white></gray>"
+  setchance:
+    usage: "<yellow>用法：/uwuchat setchance [玩家] 0–1。例如 0.6 表示 60%。</yellow>"
+    invalid: "<red>请输入 0 到 1 之间的小数，最多四位小数。例如 0.6 表示 60%。</red>"
+    outside-range: "<red>该概率超出了你可以设置的范围：{ranges}。</red>"
+    saved: "<green>你的触发概率已保存为 {chance}%。</green>"
+    player-not-found: "<red>找不到玩家 {player}。请使用准确的账户名，或请对方上线。</red>"
+    overwrite-success: "<green>已将 {player} 的触发概率设为 {chance}%。</green>"
+    overwritten: "<yellow>管理员已将你的触发概率设为 {chance}%。</yellow>"
+
+state:
+  'on': "开启"
+  'off': "关闭"
+  tier:
+    none: "无"
+    low: "低"
+    medium: "中"
+    high: "高"

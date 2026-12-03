@@ -1,0 +1,57 @@
+# Apply edits with /uwuchat reload.
+
+# General
+enable: true  # Restart to re-enable after disabling.
+lang: en_us.yml  # Language file in lang/ (en_us.yml or zh_cn.yml).
+
+# Trigger chances
+# Fallback percentages (0-100) for uwu.translate.high, .medium, and .low.
+# The highest granted tier wins. With no tier, the fallback is 0%.
+# uwuchat.setchance.0-60 allows 0%-60%. /uwuchat setchance 0.6 sets 60%.
+high-translation-chance: 50
+medium-translation-chance: 25
+low-translation-chance: 10
+
+# Message style
+translation:
+  enabled: true
+  replace-r-and-l: true
+  insert-uwu-before-punctuation: true
+  suffix-enabled: true
+  protect-urls: true
+  protect-emails: true
+
+# Color examples: inherit, "&d", "light_purple", "#FF99CC".
+translation-color: inherit
+
+# Random plain-text suffix. Use [] to skip suffixes.
+suffixes:
+  - "~"
+  - "(◡ ω ◡)"
+  - "(⑅˘꒳˘)"
+  - "Uwu"
+  - "uwU"
+  - "ÚwÚ"
+  - "uwu"
+  - "☆w☆"
+  - "✧w✧"
+  - "♥w♥"
+  - "(˘ᵕ˘)"
+
+# Player preferences
+player-settings:
+  default-enabled: true  # Default participation for players without a saved choice.
+  persist: true  # Save changes to players.yml.
+
+# Rewards
+rewards:
+  enabled: false  # Applies only to chat events that are not cancelled.
+  cooldown-seconds: 60  # Per player.
+
+# Console commands without /. %player% is the account name.
+# Example: ["give %player% cookie 1"]
+uwu-commands: []
+
+# Advanced
+debug: false  # Diagnostic logs.
+config-version: 1  # Configuration format version.

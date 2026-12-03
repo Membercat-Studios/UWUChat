@@ -1,0 +1,41 @@
+name: UWUChat
+version: '${version}'
+main: basementhost.randomchad.UWUChatFork
+api-version: '26.1.2'
+description: Permission-based UwU chat transformations with persistent player choices.
+author: Random_Chad
+# Plugin inspired by the original work of
+contributors: [lesxmore]
+commands:
+  uwuchat:
+    description: Show information, set a translation chance, toggle transformations, or reload settings.
+    usage: /uwuchat [status|toggle|setchance|reload]
+    aliases: [uwuc]
+  uwuchattoggle:
+    description: Toggle transformations of your own messages.
+    usage: /uwuchattoggle [on|off]
+  uwuchatreload:
+    description: Reload UWUChat settings and language files.
+    usage: /uwuchatreload
+permissions:
+  uwuchat.setchance.overwrite:
+    description: Allows setting a player's translation chance anywhere from 0 to 100 percent.
+    default: op
+  uwu.admin:
+    description: Allows reloading the plugin.
+    default: op
+  uwu.toggle:
+    description: Allows viewing personal status and changing personal participation.
+    default: true
+  uwu.bypass:
+    description: Prevents transformations of your messages.
+    default: false
+  uwu.translate.high:
+    description: Uses the high translation chance.
+    default: false
+  uwu.translate.medium:
+    description: Uses the medium translation chance.
+    default: false
+  uwu.translate.low:
+    description: Uses the low translation chance.
+    default: false

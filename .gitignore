@@ -1,0 +1,37 @@
+# Gradle caches and Java build output
+.gradle/
+build/
+out/
+bin/
+*.class
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar
+
+# Local IDE settings
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.project
+.classpath
+.settings/
+
+# Local test servers and diagnostic output
+/run/
+/runs/
+/server/
+*.log
+*.hprof
+*.sparkprofile
+
+# Local configuration and temporary files
+/local.properties
+.env
+.env.*
+!.env.example
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
+Desktop.ini
