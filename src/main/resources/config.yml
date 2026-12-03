@@ -56,7 +56,11 @@ suffixes:
 # Player preferences
 player-settings:
   default-enabled: true  # Default participation for players without a saved choice.
-  persist: true  # Save changes to players.yml.
+  persist: true  # Save preference changes to the selected storage file.
+
+storage:
+  mode: sqlite  # yaml (players.yml) or sqlite (data.db). Restart to switch.
+  migrate-yaml: true  # Import players.yml when initializing SQLite. Keep the source file.
 
 # Rewards
 rewards:

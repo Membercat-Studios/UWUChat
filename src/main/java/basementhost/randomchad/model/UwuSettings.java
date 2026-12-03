@@ -16,6 +16,8 @@ public record UwuSettings(
 		List<String> suffixes,
 		boolean defaultPlayerEnabled,
 		boolean persistPlayers,
+		StorageMode storageMode,
+		boolean migrateYaml,
 		boolean rewardsEnabled,
 		int rewardCooldownSeconds,
 		List<String> commands,

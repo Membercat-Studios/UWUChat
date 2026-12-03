@@ -3,6 +3,7 @@ package basementhost.randomchad.manager;
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.model.RuntimeSnapshot;
+import basementhost.randomchad.model.StorageMode;
 import basementhost.randomchad.model.TranslationColor;
 import basementhost.randomchad.model.TranslationColor.Group;
 import basementhost.randomchad.model.TranslationColor.Paint;
@@ -47,7 +48,7 @@ public final class SettingsManager {
 		} catch (InvalidConfigurationException exception) {
 			throw new InvalidConfigurationException("config.yml: " + exception.getMessage(), exception);
 		}
-		for (String section : List.of("translation", "player-settings", "rewards")) {
+		for (String section : List.of("translation", "player-settings", "storage", "rewards")) {
 			if (yaml.contains(section) && !yaml.isConfigurationSection(section)) {
 				throw invalid(section, "a configuration section");
 			}
@@ -78,6 +79,7 @@ public final class SettingsManager {
 				ColorUtil.parse(values.string("translation-color"), "translation-color"),
 				colorOptions, values.strings("suffixes"),
 				values.bool("player-settings.default-enabled"), values.bool("player-settings.persist"),
+				StorageMode.parse(values.string("storage.mode")), values.bool("storage.migrate-yaml"),
 				values.bool("rewards.enabled"), values.integer("rewards.cooldown-seconds", 0, Integer.MAX_VALUE),
 				commands, values.bool("debug")
 		);

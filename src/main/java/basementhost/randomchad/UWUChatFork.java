@@ -36,13 +36,14 @@ public final class UWUChatFork extends JavaPlugin {
 			if (!reloadPluginSettings()) {
 				return;
 			}
-			playerStateManager = new PlayerStateManager(this, settingsManager.snapshot().settings().persistPlayers());
+			playerStateManager = new PlayerStateManager(this, settingsManager.snapshot().settings());
 			playerAccessManager = new PlayerAccessManager(this);
 			rewardManager = new RewardManager(this);
 			chatListener = new ChatListener(this);
 			registerCommands();
 			getServer().getPluginManager().registerEvents(chatListener, this);
 			getServer().getPluginManager().registerEvents(new PlayerSessionListener(playerAccessManager), this);
+			getLogger().info("Player preferences use " + playerStateManager.mode().fileName() + ".");
 			getComponentLogger().info(languageManager.getMessage("plugin.enabled"));
 			// link with other "Chad" series plugin (more to come)
 			if (getServer().getPluginManager().getPlugin("Chadchat") != null) {
@@ -85,6 +86,9 @@ public final class UWUChatFork extends JavaPlugin {
 
 	public boolean reloadPluginSettings() throws IOException, InvalidConfigurationException {
 		RuntimeSnapshot prepared = settingsManager.prepare(languageManager);
+		if (playerStateManager != null && prepared.settings().storageMode() != playerStateManager.mode()) {
+			throw new IllegalArgumentException("Changing storage.mode requires a full server restart.");
+		}
 		settingsManager.publish(prepared);
 		if (playerStateManager != null) {
 			playerStateManager.setPersistenceEnabled(prepared.settings().persistPlayers());

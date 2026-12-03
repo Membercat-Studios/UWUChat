@@ -3,36 +3,32 @@ package basementhost.randomchad.manager;
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.model.ChanceSetting;
 import basementhost.randomchad.model.ColorSelection;
-import basementhost.randomchad.util.AtomicFileUtil;
-import basementhost.randomchad.util.ColorUtil;
-import org.bukkit.configuration.ConfigurationSection;
+import basementhost.randomchad.model.PlayerPreferences;
+import basementhost.randomchad.model.StorageMode;
+import basementhost.randomchad.model.UwuSettings;
+import basementhost.randomchad.service.PlayerDataStore;
+import basementhost.randomchad.service.SqlitePlayerDataStore;
+import basementhost.randomchad.service.YamlPlayerDataStore;
 import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
 public final class PlayerStateManager implements AutoCloseable {
-	private static final int DATA_VERSION = 2;
-
 	private final UWUChatFork plugin;
-	private final Path dataFile;
-	private final Map<UUID, Boolean> choices = new ConcurrentHashMap<>();
-	private final Map<UUID, ChanceSetting> chances = new ConcurrentHashMap<>();
-	private final Map<UUID, ColorSelection> colors = new HashMap<>();
+	private final StorageMode mode;
+	private final PlayerDataStore store;
+	private final Map<UUID, PlayerPreferences> preferences;
 	private final ExecutorService writer;
 	private BukkitTask saveTask;
 	private boolean persistenceEnabled;
@@ -43,11 +39,18 @@ public final class PlayerStateManager implements AutoCloseable {
 	private boolean writeFailureLogged;
 	private volatile boolean closing;
 
-	public PlayerStateManager(UWUChatFork plugin, boolean persist) throws IOException, InvalidConfigurationException {
+	public PlayerStateManager(UWUChatFork plugin, UwuSettings settings) throws IOException, InvalidConfigurationException {
 		this.plugin = plugin;
-		dataFile = plugin.getDataFolder().toPath().resolve("players.yml");
-		persistenceEnabled = persist;
-		load();
+		mode = settings.storageMode();
+		persistenceEnabled = settings.persistPlayers();
+		Path directory = plugin.getDataFolder().toPath();
+		YamlPlayerDataStore yaml = new YamlPlayerDataStore(directory.resolve(StorageMode.YAML.fileName()));
+		store = switch (mode) {
+			case YAML -> yaml;
+			case SQLITE -> new SqlitePlayerDataStore(directory.resolve(mode.fileName()),
+					settings.migrateYaml() ? yaml : null);
+		};
+		preferences = new ConcurrentHashMap<>(store.load());
 		writer = Executors.newSingleThreadExecutor(task -> {
 			Thread thread = new Thread(task, "UWUChat-player-save");
 			thread.setDaemon(true);
@@ -55,110 +58,51 @@ public final class PlayerStateManager implements AutoCloseable {
 		});
 	}
 
-	private void load() throws IOException, InvalidConfigurationException {
-		if (!Files.exists(dataFile)) {
-			return;
-		}
-		YamlConfiguration yaml = new YamlConfiguration();
-		try {
-			yaml.loadFromString(Files.readString(dataFile));
-		} catch (InvalidConfigurationException exception) {
-			throw new InvalidConfigurationException("players.yml: " + exception.getMessage(), exception);
-		}
-		Object dataVersion = yaml.get("data-version", 1);
-		if (!Integer.valueOf(1).equals(dataVersion) && !Integer.valueOf(DATA_VERSION).equals(dataVersion)) {
-			throw new IllegalArgumentException("players.yml: unsupported data-version");
-		}
-		ConfigurationSection players = getSection(yaml, "players");
-		if (players != null) {
-			for (String key : players.getKeys(false)) {
-				if (!(players.get(key) instanceof Boolean enabled)) {
-					throw new IllegalArgumentException("players.yml: players." + key + " must be true or false");
-				}
-				choices.put(parsePlayerId(key), enabled);
-			}
-		}
-		ConfigurationSection savedChances = getSection(yaml, "chances");
-		if (savedChances != null) {
-			for (String key : savedChances.getKeys(false)) {
-				Object points = savedChances.get(key + ".basis-points");
-				Object overwritten = savedChances.get(key + ".overwritten");
-				if (!(points instanceof Integer basisPoints) || basisPoints < 0 || basisPoints > ChanceSetting.FULL_CHANCE
-						|| !(overwritten instanceof Boolean adminOverride)) {
-					throw new IllegalArgumentException("players.yml: invalid chance for " + key);
-				}
-				chances.put(parsePlayerId(key), new ChanceSetting(basisPoints, adminOverride));
-			}
-		}
-		ConfigurationSection savedColors = getSection(yaml, "colors");
-		ConfigurationSection colorOverrides = getSection(yaml, "color-overrides");
-		if (savedColors != null) {
-			for (String key : savedColors.getKeys(false)) {
-				if (!(savedColors.get(key) instanceof String preset) || !ColorUtil.isPresetId(preset)) {
-					throw new IllegalArgumentException("players.yml: invalid color preset for " + key);
-				}
-				Object override = colorOverrides == null ? false : colorOverrides.get(key, false);
-				if (!(override instanceof Boolean overwritten)) {
-					throw new IllegalArgumentException("players.yml: invalid color override for " + key);
-				}
-				colors.put(parsePlayerId(key), new ColorSelection(preset, overwritten));
-			}
-		}
+	public StorageMode mode() {
+		return mode;
 	}
 
-	private static ConfigurationSection getSection(YamlConfiguration yaml, String path) {
-		ConfigurationSection section = yaml.getConfigurationSection(path);
-		if (section == null && yaml.contains(path)) {
-			throw new IllegalArgumentException("players.yml: " + path + " must be a section");
-		}
-		return section;
-	}
-
-	private static UUID parsePlayerId(String key) {
-		try {
-			UUID id = UUID.fromString(key);
-			if (!id.toString().equalsIgnoreCase(key)) {
-				throw new IllegalArgumentException("Noncanonical UUID");
-			}
-			return id;
-		} catch (IllegalArgumentException exception) {
-			throw new IllegalArgumentException("players.yml: invalid player UUID " + key, exception);
-		}
+	private PlayerPreferences preferences(UUID playerId) {
+		return preferences.getOrDefault(playerId, PlayerPreferences.EMPTY);
 	}
 
 	public boolean isEnabled(UUID playerId, boolean defaultEnabled) {
-		return choices.getOrDefault(playerId, defaultEnabled);
+		Boolean enabled = preferences(playerId).enabled();
+		return enabled == null ? defaultEnabled : enabled;
 	}
 
 	public ChanceSetting getChance(UUID playerId) {
-		return chances.get(playerId);
+		return preferences(playerId).chance();
 	}
 
 	public ColorSelection getColor(UUID playerId) {
-		return colors.get(playerId);
+		return preferences(playerId).color();
 	}
 
-	// Mutations and YAML serialization run on the server thread.
+	// Preference changes run on the server thread.
 	public void setEnabled(UUID playerId, boolean enabled) {
-		if (!Objects.equals(choices.put(playerId, enabled), enabled)) {
-			markChanged();
-		}
+		update(playerId, current -> current.withEnabled(enabled));
 	}
 
 	public void setChance(UUID playerId, ChanceSetting chance) {
-		if (!chance.equals(chances.put(playerId, chance))) {
-			markChanged();
-		}
+		update(playerId, current -> current.withChance(chance));
 	}
 
 	public void setColor(UUID playerId, ColorSelection selection) {
-		ColorSelection previous = selection == null ? colors.remove(playerId) : colors.put(playerId, selection);
-		if (!Objects.equals(previous, selection)) {
-			markChanged();
-		}
+		update(playerId, current -> current.withColor(selection));
 	}
 
-	private void markChanged() {
+	private void update(UUID playerId, UnaryOperator<PlayerPreferences> change) {
+		PlayerPreferences previous = preferences(playerId);
+		PlayerPreferences updated = change.apply(previous);
+		if (updated.equals(previous)) {
+			return;
+		}
+		if (updated.equals(PlayerPreferences.EMPTY)) {
+			preferences.remove(playerId);
+		} else {
+			preferences.put(playerId, updated);
+		}
 		revision++;
 		saveIfNeeded();
 	}
@@ -186,38 +130,21 @@ public final class PlayerStateManager implements AutoCloseable {
 	}
 
 	private void enqueueSnapshot() {
-		YamlConfiguration yaml = new YamlConfiguration();
-		yaml.set("data-version", DATA_VERSION);
-		yaml.createSection("players");
-		Map<String, Boolean> sorted = new TreeMap<>();
-		choices.forEach((id, enabled) -> sorted.put(id.toString(), enabled));
-		sorted.forEach((id, enabled) -> yaml.set("players." + id, enabled));
-		yaml.createSection("chances");
-		new TreeMap<>(chances).forEach((id, chance) -> {
-			String path = "chances." + id;
-			yaml.set(path + ".basis-points", chance.basisPoints());
-			yaml.set(path + ".overwritten", chance.overwritten());
-		});
-		new TreeMap<>(colors).forEach((id, selection) -> {
-			yaml.set("colors." + id, selection.preset());
-			if (selection.overwritten()) {
-				yaml.set("color-overrides." + id, true);
-			}
-		});
-		String serialized = yaml.saveToString();
+		Map<UUID, PlayerPreferences> snapshot = Map.copyOf(preferences);
 		long writingRevision = revision;
 		lastQueuedRevision = writingRevision;
 		failedRevision = -1;
 		// Writer keeps older snapshots from overwriting newer snapshots.
 		writer.execute(() -> {
 			try {
-				AtomicFileUtil.writeUtf8(dataFile, serialized);
+				store.save(snapshot);
 				savedRevision = writingRevision;
 				writeFailureLogged = false;
-			} catch (IOException exception) {
+			} catch (IOException | RuntimeException exception) {
 				failedRevision = writingRevision;
 				if (!writeFailureLogged) {
-					plugin.getLogger().log(Level.SEVERE, "Could not save players.yml; pending changes will be retried.", exception);
+					plugin.getLogger().log(Level.SEVERE,
+							"Could not save " + mode.fileName() + "; pending player changes may be lost if the server stops.", exception);
 					writeFailureLogged = true;
 				}
 				if (!closing) {
@@ -248,13 +175,13 @@ public final class PlayerStateManager implements AutoCloseable {
 		writer.shutdown();
 		try {
 			if (!writer.awaitTermination(10, TimeUnit.SECONDS)) {
-				plugin.getLogger().severe("Timed out waiting for players.yml writes; the latest choices may not be saved.");
+				plugin.getLogger().severe("Timed out waiting for " + mode.fileName() + "; the latest choices may not be saved.");
 			} else if (persistenceEnabled && revision > savedRevision) {
 				plugin.getLogger().severe("Some player choices could not be saved. Check the earlier file error.");
 			}
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
-			plugin.getLogger().severe("Interrupted while saving players.yml; the latest choices may not be saved.");
+			plugin.getLogger().severe("Interrupted while saving " + mode.fileName() + "; the latest choices may not be saved.");
 		}
 	}
 }
