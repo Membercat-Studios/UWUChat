@@ -1,8 +1,7 @@
 package basementhost.randomchad.model;
 
-import net.kyori.adventure.text.format.TextColor;
-
 import java.util.List;
+import java.util.Map;
 
 // UWU
 public record UwuSettings(
@@ -12,7 +11,8 @@ public record UwuSettings(
 		int mediumChance,
 		int lowChance,
 		TranslationOptions translation,
-		TextColor color,
+		TranslationColor.Paint color,
+		Map<String, TranslationColor> translationColors,
 		List<String> suffixes,
 		boolean defaultPlayerEnabled,
 		boolean persistPlayers,
@@ -22,8 +22,17 @@ public record UwuSettings(
 		boolean debug
 ) {
 	public UwuSettings {
+		translationColors = Map.copyOf(translationColors);
 		suffixes = List.copyOf(suffixes);
 		commands = List.copyOf(commands);
+	}
+
+	public boolean hasColorPreset(String preset) {
+		return preset != null && translationColors.containsKey(preset);
+	}
+
+	public TranslationColor colorFor(String preset) {
+		return preset == null ? color : translationColors.getOrDefault(preset, color);
 	}
 
 	public int chance(TranslationTier tier) {

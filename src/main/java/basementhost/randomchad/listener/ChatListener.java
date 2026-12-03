@@ -66,7 +66,9 @@ public final class ChatListener implements Listener {
 					|| !plugin.getPlayerStateManager().isEnabled(playerId, settings.defaultPlayerEnabled())) {
 				return;
 			}
-			TranslationResult result = ChatComponentUtil.transform(original, settings, transformer, ThreadLocalRandom.current());
+			TranslationResult result = ChatComponentUtil.transform(
+					original, settings, access.translationColor(), transformer, ThreadLocalRandom.current()
+			);
 			if (!result.changed()) {
 				return;
 			}

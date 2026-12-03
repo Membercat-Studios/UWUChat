@@ -3,9 +3,11 @@ package basementhost.randomchad.manager;
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.model.ChanceRange;
 import basementhost.randomchad.model.ChanceSetting;
+import basementhost.randomchad.model.ColorSelection;
 import basementhost.randomchad.model.PlayerAccessSnapshot;
 import basementhost.randomchad.model.TranslationTier;
 import basementhost.randomchad.model.UwuSettings;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.plugin.IllegalPluginAccessException;
@@ -22,6 +24,9 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 public final class PlayerAccessManager {
+	public static final String COLOR_PERMISSION_PREFIX = "uwuchat.setcolor.";
+	public static final String ALL_COLORS_PERMISSION = COLOR_PERMISSION_PREFIX + "*";
+	public static final String OVERWRITE_COLOR_PERMISSION = COLOR_PERMISSION_PREFIX + "overwrite";
 	private static final long CHAT_PERMISSION_TIMEOUT_MILLIS = 250;
 
 	private final UWUChatFork plugin;
@@ -84,7 +89,34 @@ public final class PlayerAccessManager {
 				|| adjustmentRanges(player).anyMatch(range -> range.contains(savedChance.basisPoints())))) {
 			chance = savedChance.basisPoints();
 		}
-		return new PlayerAccessSnapshot(player.getName(), tier, bypass, sessionId, chance);
+		String preset = activeColor(player, settings);
+		return new PlayerAccessSnapshot(player.getName(), tier, bypass, sessionId, chance, settings.colorFor(preset));
+	}
+
+	public String activeColor(Player player, UwuSettings settings) {
+		ColorSelection saved = plugin.getPlayerStateManager().getColor(player.getUniqueId());
+		if (saved != null && settings.hasColorPreset(saved.preset())
+				&& (saved.overwritten() || canChooseColor(player, saved.preset()))) {
+			return saved.preset();
+		}
+		return null;
+	}
+
+	public boolean canChooseColor(Player player, String preset) {
+		String permission = COLOR_PERMISSION_PREFIX + preset;
+		if (player.isPermissionSet(permission)) {
+			return player.hasPermission(permission);
+		}
+		return player.hasPermission(ALL_COLORS_PERMISSION);
+	}
+
+	public boolean canOverwriteColor(CommandSender sender) {
+		if (!sender.hasPermission(OVERWRITE_COLOR_PERMISSION)) {
+			return false;
+		}
+		// A wildcard grant unlocks styles, but it must not expand into administrative access.
+		return sender.isOp() || sender.getEffectivePermissions().stream()
+				.anyMatch(info -> info.getValue() && OVERWRITE_COLOR_PERMISSION.equals(info.getPermission()));
 	}
 
 	// Read concrete grants for this player so separate intervals cannot grant the gap between them.

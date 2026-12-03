@@ -8,8 +8,8 @@ author: Random_Chad
 contributors: [lesxmore]
 commands:
   uwuchat:
-    description: Show information, set a translation chance, toggle transformations, or reload settings.
-    usage: /uwuchat [status|toggle|setchance|reload]
+    description: Show information, set a translation chance or color, toggle transformations, or reload settings.
+    usage: /uwuchat [status|toggle|setchance|setcolor|reload]
     aliases: [uwuc]
   uwuchattoggle:
     description: Toggle transformations of your own messages.
@@ -18,6 +18,12 @@ commands:
     description: Reload UWUChat settings and language files.
     usage: /uwuchatreload
 permissions:
+  'uwuchat.setcolor.*':
+    description: Unlocks all personal colors and color groups.
+    default: false
+  uwuchat.setcolor.overwrite:
+    description: Allows overwriting another player's transformed chat color.
+    default: op
   uwuchat.setchance.overwrite:
     description: Allows setting a player's translation chance anywhere from 0 to 100 percent.
     default: op

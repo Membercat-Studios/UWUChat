@@ -15,7 +15,7 @@ command:
     help: "<gray>指令：<white>/{label} status</white>、<white>/{label} toggle [on|off]</white>、<white>/{label} setchance [玩家] 0–1</white>、<white>/{label} reload</white></gray>"
   no-permission: "<red>你没有使用此指令的权限。</red>"
   player-only: "<red>只有玩家可以查看或修改自己的设置。</red>"
-  usage: "<yellow>用法：/uwuchat [status|toggle|setchance|reload]</yellow>"
+  usage: "<yellow>用法：/uwuchat [status|toggle|setchance|setcolor|reload]</yellow>"
   toggle-usage: "<yellow>用法：/{label} [on|off]</yellow>"
   toggle-updated: "<green>你的聊天转换已{state}。使用 /uwuchat status 查看当前概率。</green>"
   reload-success: "<green>UWUChat 的设置和语言文件已重新加载。</green>"
@@ -36,6 +36,18 @@ command:
     player-not-found: "<red>找不到玩家 {player}。请使用准确的账户名，或请对方上线。</red>"
     overwrite-success: "<green>已将 {player} 的触发概率设为 {chance}%。</green>"
     overwritten: "<yellow>管理员已将你的触发概率设为 {chance}%。</yellow>"
+  setcolor:
+    usage: "<yellow>使用 /uwuchat setcolor 查看选项，或用 /uwuchat setcolor [颜色 | 预设组] 选择。</yellow>"
+    admin-usage: "<yellow>用法：/uwuchat setcolor [玩家名] [颜色 | 预设组]。</yellow>"
+    current: "<gray>当前转换颜色：<white>{color}</white></gray>"
+    options: "<gray>可用的颜色：<white>{colors}</white></gray>"
+    saved: "<green>你的转换消息现在使用 {color}。</green>"
+    reset: "<green>你的转换消息现在使用服务器默认颜色。</green>"
+    unknown: "<red>未知的颜色或预设组：{color}。</red>"
+    locked: "<red>你还没有解锁 {color}。</red>"
+    player-not-found: "<red>找不到玩家 {player}。请使用准确的账户名，或请对方上线。</red>"
+    overwrite-success: "<green>已将 {player} 的转换消息颜色设为 {color}。</green>"
+    overwritten: "<yellow>管理员已将你的转换消息颜色设为 {color}。</yellow>"
 
 state:
   'on': "开启"

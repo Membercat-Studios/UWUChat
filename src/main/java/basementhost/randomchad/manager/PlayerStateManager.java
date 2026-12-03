@@ -2,7 +2,9 @@ package basementhost.randomchad.manager;
 
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.model.ChanceSetting;
+import basementhost.randomchad.model.ColorSelection;
 import basementhost.randomchad.util.AtomicFileUtil;
+import basementhost.randomchad.util.ColorUtil;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -12,6 +14,7 @@ import org.bukkit.scheduler.BukkitTask;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -29,6 +32,7 @@ public final class PlayerStateManager implements AutoCloseable {
 	private final Path dataFile;
 	private final Map<UUID, Boolean> choices = new ConcurrentHashMap<>();
 	private final Map<UUID, ChanceSetting> chances = new ConcurrentHashMap<>();
+	private final Map<UUID, ColorSelection> colors = new HashMap<>();
 	private final ExecutorService writer;
 	private BukkitTask saveTask;
 	private boolean persistenceEnabled;
@@ -86,6 +90,20 @@ public final class PlayerStateManager implements AutoCloseable {
 				chances.put(parsePlayerId(key), new ChanceSetting(basisPoints, adminOverride));
 			}
 		}
+		ConfigurationSection savedColors = getSection(yaml, "colors");
+		ConfigurationSection colorOverrides = getSection(yaml, "color-overrides");
+		if (savedColors != null) {
+			for (String key : savedColors.getKeys(false)) {
+				if (!(savedColors.get(key) instanceof String preset) || !ColorUtil.isPresetId(preset)) {
+					throw new IllegalArgumentException("players.yml: invalid color preset for " + key);
+				}
+				Object override = colorOverrides == null ? false : colorOverrides.get(key, false);
+				if (!(override instanceof Boolean overwritten)) {
+					throw new IllegalArgumentException("players.yml: invalid color override for " + key);
+				}
+				colors.put(parsePlayerId(key), new ColorSelection(preset, overwritten));
+			}
+		}
 	}
 
 	private static ConfigurationSection getSection(YamlConfiguration yaml, String path) {
@@ -116,6 +134,10 @@ public final class PlayerStateManager implements AutoCloseable {
 		return chances.get(playerId);
 	}
 
+	public ColorSelection getColor(UUID playerId) {
+		return colors.get(playerId);
+	}
+
 	// Mutations and YAML serialization run on the server thread.
 	public void setEnabled(UUID playerId, boolean enabled) {
 		if (!Objects.equals(choices.put(playerId, enabled), enabled)) {
@@ -125,6 +147,13 @@ public final class PlayerStateManager implements AutoCloseable {
 
 	public void setChance(UUID playerId, ChanceSetting chance) {
 		if (!chance.equals(chances.put(playerId, chance))) {
+			markChanged();
+		}
+	}
+
+	public void setColor(UUID playerId, ColorSelection selection) {
+		ColorSelection previous = selection == null ? colors.remove(playerId) : colors.put(playerId, selection);
+		if (!Objects.equals(previous, selection)) {
 			markChanged();
 		}
 	}
@@ -168,6 +197,12 @@ public final class PlayerStateManager implements AutoCloseable {
 			String path = "chances." + id;
 			yaml.set(path + ".basis-points", chance.basisPoints());
 			yaml.set(path + ".overwritten", chance.overwritten());
+		});
+		new TreeMap<>(colors).forEach((id, selection) -> {
+			yaml.set("colors." + id, selection.preset());
+			if (selection.overwritten()) {
+				yaml.set("color-overrides." + id, true);
+			}
 		});
 		String serialized = yaml.saveToString();
 		long writingRevision = revision;

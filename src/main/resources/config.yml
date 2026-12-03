@@ -21,8 +21,23 @@ translation:
   protect-urls: true
   protect-emails: true
 
-# Color examples: inherit, "&d", "light_purple", "#FF99CC".
+# Default color. Accepts inherit, rainbow, a named color, "&d", or "#FF99CC".
 translation-color: inherit
+
+# Options for /uwuchat setcolor <name>. Rainbow is built in.
+translation-colors:
+  pink: "#FF99CC"
+  lavender: "#C4A7FF"
+  aqua: aqua
+  red: red
+  inherit: inherit
+
+# Each transformed message draws one color from its group. Weights are relative.
+translation-color-groups:
+  pastel:
+    pink: 3
+    lavender: 2
+    aqua: 1
 
 # Random plain-text suffix. Use [] to skip suffixes.
 suffixes:

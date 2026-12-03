@@ -15,7 +15,7 @@ command:
     help: "<gray>Commands: <white>/{label} status</white>, <white>/{label} toggle [on|off]</white>, <white>/{label} setchance [player] 0–1</white>, <white>/{label} reload</white></gray>"
   no-permission: "<red>You do not have permission to use this command.</red>"
   player-only: "<red>Only players can view or change their own settings.</red>"
-  usage: "<yellow>Usage: /uwuchat [status|toggle|setchance|reload]</yellow>"
+  usage: "<yellow>Usage: /uwuchat [status|toggle|setchance|setcolor|reload]</yellow>"
   toggle-usage: "<yellow>Usage: /{label} [on|off]</yellow>"
   toggle-updated: "<green>Transformations of your messages are now {state}. Check /uwuchat status for your current chance.</green>"
   reload-success: "<green>UWUChat settings and language files have been reloaded.</green>"
@@ -36,6 +36,18 @@ command:
     player-not-found: "<red>Could not find {player}. Use their exact account name or ask them to join.</red>"
     overwrite-success: "<green>Set the saved translation chance for {player} to {chance}%.</green>"
     overwritten: "<yellow>An operator set your saved translation chance to {chance}%.</yellow>"
+  setcolor:
+    usage: "<yellow>Use /uwuchat setcolor to list choices or /uwuchat setcolor [color | group] to select one.</yellow>"
+    admin-usage: "<yellow>Usage: /uwuchat setcolor [player] [color | group].</yellow>"
+    current: "<gray>Current translation color: <white>{color}</white></gray>"
+    options: "<gray>Available colors: <white>{colors}</white></gray>"
+    saved: "<green>Your translated chat now uses {color}.</green>"
+    reset: "<green>Your translated chat now uses the server's default color.</green>"
+    unknown: "<red>Unknown color or group: {color}.</red>"
+    locked: "<red>You have not unlocked {color}.</red>"
+    player-not-found: "<red>Could not find {player}. Use their exact account name or ask them to join.</red>"
+    overwrite-success: "<green>Set the saved translation color for {player} to {color}.</green>"
+    overwritten: "<yellow>An administrator changed your translation color to {color}.</yellow>"
 
 state:
   'on': "on"

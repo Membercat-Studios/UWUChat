@@ -23,10 +23,12 @@ import java.util.Map;
 public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 	private final UWUChatFork plugin;
 	private final SetChanceCommand setChance;
+	private final TranslationColorCommand color;
 
 	public UWUChatCommand(UWUChatFork plugin) {
 		this.plugin = plugin;
 		setChance = new SetChanceCommand(plugin);
+		color = new TranslationColorCommand(plugin);
 	}
 
 	@Override
@@ -42,6 +44,8 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 			toggle(sender, Arrays.copyOfRange(args, 1, args.length), label + " toggle");
 		} else if (name.equals("uwuchat") && args[0].equalsIgnoreCase("setchance")) {
 			setChance.execute(sender, args);
+		} else if (name.equals("uwuchat") && args[0].equalsIgnoreCase("setcolor")) {
+			color.execute(sender, args);
 		} else if (name.equals("uwuchat") && args.length == 1 && args[0].equalsIgnoreCase("status")) {
 			status(sender);
 		} else if (name.equals("uwuchat") && args.length == 1 && args[0].equalsIgnoreCase("reload")) {
@@ -60,6 +64,12 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 		sender.sendMessage(language.getMessage("command.info.language", Map.of("language", language.getCurrentLanguageName())));
 		sender.sendMessage(language.getMessage("command.info.status"));
 		sender.sendMessage(language.getMessage("command.info.help", Map.of("label", label)));
+		if (sender instanceof Player) {
+			sender.sendMessage(language.getMessage("command.setcolor.usage"));
+		}
+		if (plugin.getPlayerAccessManager().canOverwriteColor(sender)) {
+			sender.sendMessage(language.getMessage("command.setcolor.admin-usage"));
+		}
 	}
 
 	private void status(CommandSender sender) {
@@ -147,6 +157,10 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 			if (canToggle) {
 				choices.addAll(List.of("status", "toggle"));
 			}
+			if ("setcolor".startsWith(args[0].toLowerCase(Locale.ROOT))
+					&& (sender instanceof Player || plugin.getPlayerAccessManager().canOverwriteColor(sender))) {
+				choices.add("setcolor");
+			}
 			if (sender.hasPermission("uwu.admin")) {
 				choices.add("reload");
 			}
@@ -154,6 +168,20 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 					&& (sender.hasPermission(SetChanceCommand.OVERWRITE_PERMISSION)
 					|| (sender instanceof Player player && plugin.getPlayerAccessManager().adjustmentRanges(player).findAny().isPresent()))) {
 				choices.add("setchance");
+			}
+		} else if (name.equals("uwuchat") && args.length >= 2 && args.length <= 3 && args[0].equalsIgnoreCase("setcolor")) {
+			boolean canOverwrite = plugin.getPlayerAccessManager().canOverwriteColor(sender);
+			if (args.length == 2) {
+				if (sender instanceof Player) {
+					choices.addAll(color.options(sender, plugin.getSettingsManager().snapshot().settings(), false));
+				}
+				if (canOverwrite) {
+					for (Player player : plugin.getServer().getOnlinePlayers()) {
+						choices.add(player.getName());
+					}
+				}
+			} else if (canOverwrite) {
+				choices.addAll(color.options(sender, plugin.getSettingsManager().snapshot().settings(), true));
 			}
 		} else if (name.equals("uwuchat") && args.length == 2 && args[0].equalsIgnoreCase("setchance")
 				&& sender.hasPermission(SetChanceCommand.OVERWRITE_PERMISSION)) {
@@ -165,6 +193,6 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 			choices.addAll(List.of("on", "off"));
 		}
 		String typed = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
-		return choices.stream().filter(choice -> choice.startsWith(typed)).toList();
+		return choices.stream().distinct().filter(choice -> choice.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
 	}
 }

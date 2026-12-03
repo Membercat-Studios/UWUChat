@@ -3,9 +3,15 @@ package basementhost.randomchad.manager;
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.model.RuntimeSnapshot;
+import basementhost.randomchad.model.TranslationColor;
+import basementhost.randomchad.model.TranslationColor.Group;
+import basementhost.randomchad.model.TranslationColor.Paint;
+import basementhost.randomchad.model.TranslationColor.Rainbow;
+import basementhost.randomchad.model.TranslationColor.WeightedPaint;
 import basementhost.randomchad.model.UwuSettings;
 import basementhost.randomchad.model.UwuSettings.TranslationOptions;
 import basementhost.randomchad.util.ColorUtil;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -14,7 +20,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public final class SettingsManager {
@@ -56,6 +64,9 @@ public final class SettingsManager {
 			}
 			commands.add(command);
 		}
+		Map<String, Paint> colors = values.colors("translation-colors");
+		Map<String, TranslationColor> colorOptions = new HashMap<>(colors);
+		colorOptions.putAll(values.colorGroups("translation-color-groups", colors));
 		UwuSettings settings = new UwuSettings(
 				values.bool("enable"), values.string("lang").trim(),
 				values.integer("high-translation-chance", 0, 100),
@@ -64,7 +75,8 @@ public final class SettingsManager {
 				new TranslationOptions(values.bool("translation.enabled"), values.bool("translation.replace-r-and-l"),
 						values.bool("translation.insert-uwu-before-punctuation"), values.bool("translation.suffix-enabled"),
 						values.bool("translation.protect-urls"), values.bool("translation.protect-emails")),
-				ColorUtil.parse(values.string("translation-color")), values.strings("suffixes"),
+				ColorUtil.parse(values.string("translation-color"), "translation-color"),
+				colorOptions, values.strings("suffixes"),
 				values.bool("player-settings.default-enabled"), values.bool("player-settings.persist"),
 				values.bool("rewards.enabled"), values.integer("rewards.cooldown-seconds", 0, Integer.MAX_VALUE),
 				commands, values.bool("debug")
@@ -132,6 +144,67 @@ public final class SettingsManager {
 				result.add(text);
 			}
 			return result;
+		}
+
+		private Map<String, Paint> colors(String path) {
+			if (!(value(path) instanceof ConfigurationSection section)) {
+				throw invalid(path, "a map of color names to values (or {} for no presets)");
+			}
+			Map<String, Paint> colors = new HashMap<>();
+			for (String id : section.getKeys(false)) {
+				String colorPath = path + "." + id;
+				validateColorId(id, colorPath);
+				if (!(section.get(id) instanceof String configured)) {
+					throw invalid(colorPath, "a color string");
+				}
+				colors.put(id, ColorUtil.parse(configured, colorPath));
+			}
+			colors.putIfAbsent(ColorUtil.RAINBOW_PRESET, Rainbow.INSTANCE);
+			return colors;
+		}
+
+		private Map<String, Group> colorGroups(String path, Map<String, Paint> colors) {
+			if (!(value(path) instanceof ConfigurationSection section)) {
+				throw invalid(path, "a map of group names to weighted colors (or {} for no groups)");
+			}
+			boolean explicit = yaml.contains(path);
+			Map<String, Group> groups = new HashMap<>();
+			for (String id : section.getKeys(false)) {
+				String groupPath = path + "." + id;
+				validateColorId(id, groupPath);
+				ConfigurationSection weights = section.getConfigurationSection(id);
+				if (weights == null || weights.getKeys(false).isEmpty()) {
+					throw invalid(groupPath, "a nonempty map of colors to positive weights");
+				}
+				// Existing custom palettes may not contain the colors used by bundled groups.
+				if (!explicit && (colors.containsKey(id) || !colors.keySet().containsAll(weights.getKeys(false)))) {
+					continue;
+				}
+				if (colors.containsKey(id)) {
+					throw invalid(groupPath, "a group name different from the existing color names");
+				}
+				List<WeightedPaint> members = new ArrayList<>();
+				for (String color : weights.getKeys(false)) {
+					String weightPath = groupPath + "." + color;
+					Paint paint = colors.get(color);
+					if (paint == null) {
+						throw invalid(weightPath, "a color from translation-colors or rainbow");
+					}
+					if (!(weights.get(color) instanceof Integer weight) || weight <= 0) {
+						throw invalid(weightPath, "a positive whole number");
+					}
+					members.add(new WeightedPaint(paint, weight));
+				}
+				groups.put(id, new Group(members));
+			}
+			return groups;
+		}
+
+		private static void validateColorId(String id, String path) {
+			if (!ColorUtil.isPresetId(id) || "overwrite".equals(id)) {
+				throw invalid(path, "an ID of up to 32 lowercase letters, digits, hyphens or underscores, "
+						+ "starting with a letter (default and overwrite are reserved)");
+			}
 		}
 	}
 }
