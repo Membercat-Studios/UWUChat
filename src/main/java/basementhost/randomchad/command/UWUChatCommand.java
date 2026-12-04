@@ -4,6 +4,8 @@ import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.model.ChanceSetting;
 import basementhost.randomchad.model.PlayerAccessSnapshot;
+import basementhost.randomchad.model.PlayerPreferences;
+import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.UwuSettings;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -21,6 +23,8 @@ import java.util.Map;
 
 // major command file
 public final class UWUChatCommand implements CommandExecutor, TabCompleter {
+	private static final List<String> DURATION_EXAMPLES = List.of("30m", "18h", "7d");
+
 	private final UWUChatFork plugin;
 	private final SetChanceCommand setChance;
 	private final TranslationColorCommand color;
@@ -70,6 +74,9 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 		if (plugin.getPlayerAccessManager().canOverwriteColor(sender)) {
 			sender.sendMessage(language.getMessage("command.setcolor.admin-usage"));
 		}
+		if (sender.hasPermission(SetChanceCommand.OVERWRITE_PERMISSION)) {
+			sender.sendMessage(language.getMessage("command.setchance.admin-usage"));
+		}
 	}
 
 	private void status(CommandSender sender) {
@@ -78,9 +85,11 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 			return;
 		}
 		UwuSettings settings = plugin.getSettingsManager().snapshot().settings();
-		ChanceSetting savedChance = plugin.getPlayerStateManager().getChance(player.getUniqueId());
-		PlayerAccessSnapshot access = plugin.getPlayerAccessManager().readCurrent(player, settings, savedChance);
-		boolean personalEnabled = plugin.getPlayerStateManager().isEnabled(player.getUniqueId(), settings.defaultPlayerEnabled());
+		PlayerPreferences preferences = plugin.getPlayerStateManager().preferences(player.getUniqueId());
+		long nowMillis = System.currentTimeMillis();
+		ChanceSetting savedChance = preferences.chance();
+		PlayerAccessSnapshot access = plugin.getPlayerAccessManager().readCurrent(player, settings, preferences, nowMillis);
+		boolean personalEnabled = preferences.isEnabled(settings.defaultPlayerEnabled());
 		int effectiveChance = personalEnabled && settings.translation().enabled() && !access.bypass()
 				? access.chanceBasisPoints() : 0;
 		LanguageManager language = language();
@@ -93,6 +102,12 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 		if (savedChance != null) {
 			sender.sendMessage(language.getMessage("command.status.saved-chance",
 					Map.of("chance", ChanceSetting.percentText(savedChance.basisPoints()))));
+		}
+		TimedOverride<ChanceSetting> override = preferences.activeChanceOverride(nowMillis);
+		if (override != null) {
+			sender.sendMessage(language.getMessage("command.setchance.timed-status",
+					Map.of("chance", ChanceSetting.percentText(override.value().basisPoints()),
+							"expires", override.expirationText())));
 		}
 		sender.sendMessage(language.getMessage("command.status.bypass", Map.of("state", state(access.bypass()))));
 		sender.sendMessage(language.getMessage("command.status.global", Map.of("state", state(settings.translation().enabled()))));
@@ -169,7 +184,7 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 					|| (sender instanceof Player player && plugin.getPlayerAccessManager().adjustmentRanges(player).findAny().isPresent()))) {
 				choices.add("setchance");
 			}
-		} else if (name.equals("uwuchat") && args.length >= 2 && args.length <= 3 && args[0].equalsIgnoreCase("setcolor")) {
+		} else if (name.equals("uwuchat") && args.length >= 2 && args.length <= 4 && args[0].equalsIgnoreCase("setcolor")) {
 			boolean canOverwrite = plugin.getPlayerAccessManager().canOverwriteColor(sender);
 			if (args.length == 2) {
 				if (sender instanceof Player) {
@@ -180,13 +195,19 @@ public final class UWUChatCommand implements CommandExecutor, TabCompleter {
 						choices.add(player.getName());
 					}
 				}
-			} else if (canOverwrite) {
+			} else if (canOverwrite && args.length == 3) {
 				choices.addAll(color.options(sender, plugin.getSettingsManager().snapshot().settings(), true));
+			} else if (canOverwrite) {
+				choices.addAll(DURATION_EXAMPLES);
 			}
-		} else if (name.equals("uwuchat") && args.length == 2 && args[0].equalsIgnoreCase("setchance")
+		} else if (name.equals("uwuchat") && args.length >= 2 && args[0].equalsIgnoreCase("setchance")
 				&& sender.hasPermission(SetChanceCommand.OVERWRITE_PERMISSION)) {
-			for (Player player : plugin.getServer().getOnlinePlayers()) {
-				choices.add(player.getName());
+			if (args.length == 2) {
+				for (Player player : plugin.getServer().getOnlinePlayers()) {
+					choices.add(player.getName());
+				}
+			} else if (args.length == 4) {
+				choices.addAll(DURATION_EXAMPLES);
 			}
 		} else if (canToggle && ((name.equals("uwuchat") && args.length == 2 && args[0].equalsIgnoreCase("toggle"))
 				|| (name.equals("uwuchattoggle") && args.length == 1))) {

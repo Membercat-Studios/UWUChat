@@ -23,12 +23,12 @@ final class SetChanceCommand {
 
 	void execute(CommandSender sender, String[] args) {
 		LanguageManager language = plugin.getLanguageManager();
-		if (args.length != 2 && args.length != 3) {
+		if (args.length < 2 || args.length > 4) {
 			sender.sendMessage(language.getMessage("command.setchance.usage"));
 			return;
 		}
-		if (args.length == 3) {
-			overwrite(sender, args[1], args[2]);
+		if (args.length >= 3) {
+			overwrite(sender, args);
 			return;
 		}
 		if (!(sender instanceof Player player)) {
@@ -57,16 +57,17 @@ final class SetChanceCommand {
 				Map.of("chance", ChanceSetting.percentText(requested.basisPoints()))));
 	}
 
-	private void overwrite(CommandSender sender, String name, String input) {
+	private void overwrite(CommandSender sender, String[] args) {
 		LanguageManager language = plugin.getLanguageManager();
 		if (!sender.hasPermission(OVERWRITE_PERMISSION)) {
 			sender.sendMessage(language.getMessage("command.no-permission"));
 			return;
 		}
-		ChanceSetting requested = parse(sender, input, true);
+		ChanceSetting requested = parse(sender, args[2], true);
 		if (requested == null) {
 			return;
 		}
+		String name = args[1];
 		OfflinePlayer target = plugin.getServer().getPlayerExact(name);
 		if (target == null) {
 			target = plugin.getServer().getOfflinePlayerIfCached(name);
@@ -75,12 +76,26 @@ final class SetChanceCommand {
 			sender.sendMessage(language.getMessage("command.setchance.player-not-found", Map.of("player", name)));
 			return;
 		}
-		plugin.getPlayerStateManager().setChance(target.getUniqueId(), requested);
 		String targetName = target.getName() == null ? name : target.getName();
-		Map<String, String> placeholders = Map.of("player", targetName,
-				"chance", ChanceSetting.percentText(requested.basisPoints()));
-		sender.sendMessage(language.getMessage("command.setchance.overwrite-success", placeholders));
+		String chance = ChanceSetting.percentText(requested.basisPoints());
 		Player online = target.getPlayer();
+		if (args.length == 4) {
+			long expiresAt = OverrideDuration.parse(sender, language, args[3]);
+			if (expiresAt == 0) {
+				return;
+			}
+			plugin.getPlayerStateManager().setTimedChance(target.getUniqueId(), requested, expiresAt);
+			Map<String, String> placeholders = Map.of("player", targetName, "chance", chance, "duration", args[3]);
+			sender.sendMessage(language.getMessage("command.setchance.timed-success", placeholders));
+			if (online != null && online != sender) {
+				online.sendMessage(language.getMessage("command.setchance.timed-overwritten", placeholders));
+			}
+			return;
+		}
+		plugin.getPlayerStateManager().setChance(target.getUniqueId(), requested);
+		Map<String, String> placeholders = Map.of("player", targetName,
+				"chance", chance);
+		sender.sendMessage(language.getMessage("command.setchance.overwrite-success", placeholders));
 		if (online != null && online != sender) {
 			online.sendMessage(language.getMessage("command.setchance.overwritten", placeholders));
 		}

@@ -3,6 +3,7 @@ package basementhost.randomchad.listener;
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.model.ChanceSetting;
 import basementhost.randomchad.model.PlayerAccessSnapshot;
+import basementhost.randomchad.model.PlayerPreferences;
 import basementhost.randomchad.model.RuntimeSnapshot;
 import basementhost.randomchad.model.TranslationResult;
 import basementhost.randomchad.model.UwuSettings;
@@ -18,7 +19,6 @@ import org.bukkit.plugin.IllegalPluginAccessException;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
@@ -40,15 +40,18 @@ public final class ChatListener implements Listener {
 		RuntimeSnapshot runtime = plugin.getSettingsManager().snapshot();
 		UwuSettings settings = runtime.settings();
 		UUID playerId = event.getPlayer().getUniqueId();
+		PlayerPreferences preferences = plugin.getPlayerStateManager().preferences(playerId);
 		if (!settings.enabled() || !settings.translation().enabled()
-				|| !plugin.getPlayerStateManager().isEnabled(playerId, settings.defaultPlayerEnabled())) {
+				|| !preferences.isEnabled(settings.defaultPlayerEnabled())) {
 			return;
 		}
-		ChanceSetting savedChance = plugin.getPlayerStateManager().getChance(playerId);
+		// Keep a single expiration decision for the message across the permission lookup.
+		long nowMillis = System.currentTimeMillis();
+		ChanceSetting selectedChance = preferences.chanceAt(nowMillis);
 		int upperBound = settings.maximumChance() * ChanceSetting.POINTS_PER_PERCENT;
-		if (savedChance != null) {
-			upperBound = savedChance.overwritten()
-					? savedChance.basisPoints() : Math.max(upperBound, savedChance.basisPoints());
+		if (selectedChance != null) {
+			upperBound = selectedChance.overwritten()
+					? selectedChance.basisPoints() : Math.max(upperBound, selectedChance.basisPoints());
 		}
 		// Reuse one roll after permission lookup, including when a saved chance exceeds the tier defaults.
 		int roll = ThreadLocalRandom.current().nextInt(ChanceSetting.FULL_CHANCE);
@@ -57,13 +60,12 @@ public final class ChatListener implements Listener {
 		}
 		Component original = event.message();
 		try {
-			PlayerAccessSnapshot access = plugin.getPlayerAccessManager().readForChat(event.getPlayer(), settings, savedChance);
+			PlayerAccessSnapshot access = plugin.getPlayerAccessManager().readForChat(event.getPlayer(), settings, preferences, nowMillis);
 			if (access == null || access.bypass() || roll >= access.chanceBasisPoints()) {
 				return;
 			}
 			if (plugin.getSettingsManager().snapshot() != runtime
-					|| !Objects.equals(savedChance, plugin.getPlayerStateManager().getChance(playerId))
-					|| !plugin.getPlayerStateManager().isEnabled(playerId, settings.defaultPlayerEnabled())) {
+					|| plugin.getPlayerStateManager().preferences(playerId) != preferences) {
 				return;
 			}
 			TranslationResult result = ChatComponentUtil.transform(

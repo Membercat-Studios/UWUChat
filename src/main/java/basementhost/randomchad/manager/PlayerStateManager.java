@@ -5,6 +5,7 @@ import basementhost.randomchad.model.ChanceSetting;
 import basementhost.randomchad.model.ColorSelection;
 import basementhost.randomchad.model.PlayerPreferences;
 import basementhost.randomchad.model.StorageMode;
+import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.UwuSettings;
 import basementhost.randomchad.service.PlayerDataStore;
 import basementhost.randomchad.service.SqlitePlayerDataStore;
@@ -62,21 +63,12 @@ public final class PlayerStateManager implements AutoCloseable {
 		return mode;
 	}
 
-	private PlayerPreferences preferences(UUID playerId) {
+	public PlayerPreferences preferences(UUID playerId) {
 		return preferences.getOrDefault(playerId, PlayerPreferences.EMPTY);
 	}
 
 	public boolean isEnabled(UUID playerId, boolean defaultEnabled) {
-		Boolean enabled = preferences(playerId).enabled();
-		return enabled == null ? defaultEnabled : enabled;
-	}
-
-	public ChanceSetting getChance(UUID playerId) {
-		return preferences(playerId).chance();
-	}
-
-	public ColorSelection getColor(UUID playerId) {
-		return preferences(playerId).color();
+		return preferences(playerId).isEnabled(defaultEnabled);
 	}
 
 	// Preference changes run on the server thread.
@@ -92,9 +84,17 @@ public final class PlayerStateManager implements AutoCloseable {
 		update(playerId, current -> current.withColor(selection));
 	}
 
+	public void setTimedChance(UUID playerId, ChanceSetting chance, long expiresAtMillis) {
+		update(playerId, current -> current.withTimedChance(new TimedOverride<>(chance, expiresAtMillis)));
+	}
+
+	public void setTimedColor(UUID playerId, String preset, long expiresAtMillis) {
+		update(playerId, current -> current.withTimedColor(new TimedOverride<>(preset, expiresAtMillis)));
+	}
+
 	private void update(UUID playerId, UnaryOperator<PlayerPreferences> change) {
 		PlayerPreferences previous = preferences(playerId);
-		PlayerPreferences updated = change.apply(previous);
+		PlayerPreferences updated = change.apply(previous.withoutExpiredOverrides(System.currentTimeMillis()));
 		if (updated.equals(previous)) {
 			return;
 		}

@@ -3,6 +3,8 @@ package basementhost.randomchad.command;
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.model.ColorSelection;
+import basementhost.randomchad.model.PlayerPreferences;
+import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.UwuSettings;
 import basementhost.randomchad.util.ColorUtil;
 import org.bukkit.OfflinePlayer;
@@ -22,8 +24,8 @@ final class TranslationColorCommand {
 	}
 
 	void execute(CommandSender sender, String[] args) {
-		if (args.length == 3) {
-			overwrite(sender, args[1], args[2]);
+		if (args.length == 3 || args.length == 4) {
+			overwrite(sender, args);
 			return;
 		}
 		LanguageManager language = plugin.getLanguageManager();
@@ -34,9 +36,16 @@ final class TranslationColorCommand {
 		}
 		UwuSettings settings = plugin.getSettingsManager().snapshot().settings();
 		if (args.length == 1) {
-			String active = plugin.getPlayerAccessManager().activeColor(player, settings);
+			PlayerPreferences preferences = plugin.getPlayerStateManager().preferences(player.getUniqueId());
+			long nowMillis = System.currentTimeMillis();
+			String active = plugin.getPlayerAccessManager().activeColor(player, settings, preferences, nowMillis);
 			player.sendMessage(language.getMessage("command.setcolor.current",
 					Map.of("color", active == null ? ColorUtil.DEFAULT_PRESET : active)));
+			TimedOverride<String> override = plugin.getPlayerAccessManager().activeColorOverride(settings, preferences, nowMillis);
+			if (override != null) {
+				player.sendMessage(language.getMessage("command.setcolor.timed-status",
+						Map.of("expires", override.expirationText())));
+			}
 			showOptions(player, language, settings);
 			return;
 		}
@@ -59,19 +68,20 @@ final class TranslationColorCommand {
 		}
 	}
 
-	private void overwrite(CommandSender sender, String name, String input) {
+	private void overwrite(CommandSender sender, String[] args) {
 		LanguageManager language = plugin.getLanguageManager();
 		if (!plugin.getPlayerAccessManager().canOverwriteColor(sender)) {
 			sender.sendMessage(language.getMessage("command.no-permission"));
 			return;
 		}
 		UwuSettings settings = plugin.getSettingsManager().snapshot().settings();
-		String preset = input.toLowerCase(Locale.ROOT);
+		String preset = args[2].toLowerCase(Locale.ROOT);
 		boolean reset = preset.equals(ColorUtil.DEFAULT_PRESET);
 		if (!reset && !settings.hasColorPreset(preset)) {
 			sender.sendMessage(language.getMessage("command.setcolor.unknown", Map.of("color", preset)));
 			return;
 		}
+		String name = args[1];
 		OfflinePlayer target = plugin.getServer().getPlayerExact(name);
 		if (target == null) {
 			target = plugin.getServer().getOfflinePlayerIfCached(name);
@@ -80,11 +90,24 @@ final class TranslationColorCommand {
 			sender.sendMessage(language.getMessage("command.setcolor.player-not-found", Map.of("player", name)));
 			return;
 		}
-		plugin.getPlayerStateManager().setColor(target.getUniqueId(), reset ? null : new ColorSelection(preset, true));
 		String targetName = target.getName() == null ? name : target.getName();
+		Player online = target.getPlayer();
+		if (args.length == 4) {
+			long expiresAt = OverrideDuration.parse(sender, language, args[3]);
+			if (expiresAt == 0) {
+				return;
+			}
+			plugin.getPlayerStateManager().setTimedColor(target.getUniqueId(), preset, expiresAt);
+			Map<String, String> placeholders = Map.of("player", targetName, "color", preset, "duration", args[3]);
+			sender.sendMessage(language.getMessage("command.setcolor.timed-success", placeholders));
+			if (online != null && online != sender) {
+				online.sendMessage(language.getMessage("command.setcolor.timed-overwritten", placeholders));
+			}
+			return;
+		}
+		plugin.getPlayerStateManager().setColor(target.getUniqueId(), reset ? null : new ColorSelection(preset, true));
 		sender.sendMessage(language.getMessage("command.setcolor.overwrite-success",
 				Map.of("player", targetName, "color", preset)));
-		Player online = target.getPlayer();
 		if (online != null && online != sender) {
 			online.sendMessage(language.getMessage("command.setcolor.overwritten", Map.of("color", preset)));
 		}

@@ -5,8 +5,11 @@ import basementhost.randomchad.model.ChanceRange;
 import basementhost.randomchad.model.ChanceSetting;
 import basementhost.randomchad.model.ColorSelection;
 import basementhost.randomchad.model.PlayerAccessSnapshot;
+import basementhost.randomchad.model.PlayerPreferences;
+import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.TranslationTier;
 import basementhost.randomchad.model.UwuSettings;
+import basementhost.randomchad.util.ColorUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachmentInfo;
@@ -38,12 +41,12 @@ public final class PlayerAccessManager {
 		this.plugin = plugin;
 	}
 
-	public PlayerAccessSnapshot readForChat(Player sender, UwuSettings settings, ChanceSetting chance) {
+	public PlayerAccessSnapshot readForChat(Player sender, UwuSettings settings, PlayerPreferences preferences, long nowMillis) {
 		if (plugin.getServer().isPrimaryThread()) {
-			return readOnlineSender(sender, settings, chance);
+			return readOnlineSender(sender, settings, preferences, nowMillis);
 		}
 		// Permission providers run on the server thread. The chat callback keeps ownership of the event.
-		FutureTask<PlayerAccessSnapshot> request = new FutureTask<>(() -> readOnlineSender(sender, settings, chance));
+		FutureTask<PlayerAccessSnapshot> request = new FutureTask<>(() -> readOnlineSender(sender, settings, preferences, nowMillis));
 		BukkitTask task;
 		try {
 			task = plugin.getServer().getScheduler().runTask(plugin, request);
@@ -66,14 +69,14 @@ public final class PlayerAccessManager {
 		}
 	}
 
-	private PlayerAccessSnapshot readOnlineSender(Player sender, UwuSettings settings, ChanceSetting chance) {
+	private PlayerAccessSnapshot readOnlineSender(Player sender, UwuSettings settings, PlayerPreferences preferences, long nowMillis) {
 		if (!plugin.isEnabled() || plugin.getServer().getPlayer(sender.getUniqueId()) != sender || !sender.isOnline()) {
 			return null;
 		}
-		return readCurrent(sender, settings, chance);
+		return readCurrent(sender, settings, preferences, nowMillis);
 	}
 
-	public PlayerAccessSnapshot readCurrent(Player player, UwuSettings settings, ChanceSetting savedChance) {
+	public PlayerAccessSnapshot readCurrent(Player player, UwuSettings settings, PlayerPreferences preferences, long nowMillis) {
 		long sessionId = sessions.computeIfAbsent(player.getUniqueId(), ignored -> ++nextSessionId);
 		TranslationTier tier = TranslationTier.NONE;
 		if (player.hasPermission("uwu.translate.high")) {
@@ -85,19 +88,33 @@ public final class PlayerAccessManager {
 		}
 		int chance = settings.chance(tier) * ChanceSetting.POINTS_PER_PERCENT;
 		boolean bypass = player.hasPermission("uwu.bypass");
-		if (!bypass && savedChance != null && (savedChance.overwritten()
-				|| adjustmentRanges(player).anyMatch(range -> range.contains(savedChance.basisPoints())))) {
-			chance = savedChance.basisPoints();
+		ChanceSetting selectedChance = preferences.chanceAt(nowMillis);
+		if (!bypass && selectedChance != null && (selectedChance.overwritten()
+				|| adjustmentRanges(player).anyMatch(range -> range.contains(selectedChance.basisPoints())))) {
+			chance = selectedChance.basisPoints();
 		}
-		String preset = activeColor(player, settings);
+		String preset = activeColor(player, settings, preferences, nowMillis);
 		return new PlayerAccessSnapshot(player.getName(), tier, bypass, sessionId, chance, settings.colorFor(preset));
 	}
 
-	public String activeColor(Player player, UwuSettings settings) {
-		ColorSelection saved = plugin.getPlayerStateManager().getColor(player.getUniqueId());
+	public String activeColor(Player player, UwuSettings settings, PlayerPreferences preferences, long nowMillis) {
+		TimedOverride<String> override = activeColorOverride(settings, preferences, nowMillis);
+		if (override != null) {
+			return override.value();
+		}
+		ColorSelection saved = preferences.color();
 		if (saved != null && settings.hasColorPreset(saved.preset())
 				&& (saved.overwritten() || canChooseColor(player, saved.preset()))) {
 			return saved.preset();
+		}
+		return null;
+	}
+
+	public TimedOverride<String> activeColorOverride(UwuSettings settings, PlayerPreferences preferences, long nowMillis) {
+		TimedOverride<String> override = preferences.timedColor();
+		if (override != null && override.isActive(nowMillis)
+				&& (ColorUtil.DEFAULT_PRESET.equals(override.value()) || settings.hasColorPreset(override.value()))) {
+			return override;
 		}
 		return null;
 	}

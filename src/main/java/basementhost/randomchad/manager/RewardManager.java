@@ -44,7 +44,7 @@ public final class RewardManager {
 			return;
 		}
 		PlayerAccessSnapshot access = plugin.getPlayerAccessManager().readCurrent(
-				player, settings, plugin.getPlayerStateManager().getChance(playerId)
+				player, settings, plugin.getPlayerStateManager().preferences(playerId), System.currentTimeMillis()
 		);
 		if (access.sessionId() != sessionId || access.bypass() || access.chanceBasisPoints() <= 0) {
 			return;

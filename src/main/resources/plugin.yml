@@ -22,10 +22,10 @@ permissions:
     description: Unlocks all personal colors and color groups.
     default: false
   uwuchat.setcolor.overwrite:
-    description: Allows overwriting another player's transformed chat color.
+    description: Allows permanent or timed overwrites of another player's transformed chat color.
     default: op
   uwuchat.setchance.overwrite:
-    description: Allows setting a player's translation chance anywhere from 0 to 100 percent.
+    description: Allows permanent or timed overwrites of a player's translation chance from 0 to 100 percent.
     default: op
   uwu.admin:
     description: Allows reloading the plugin.
