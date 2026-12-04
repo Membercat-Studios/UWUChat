@@ -3,8 +3,10 @@ package basementhost.randomchad;
 import basementhost.randomchad.command.UWUChatCommand;
 import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.listener.ChatListener;
+import basementhost.randomchad.listener.PlayerMenuListener;
 import basementhost.randomchad.listener.PlayerSessionListener;
 import basementhost.randomchad.manager.PlayerAccessManager;
+import basementhost.randomchad.manager.PlayerMenuManager;
 import basementhost.randomchad.manager.PlayerStateManager;
 import basementhost.randomchad.manager.RewardManager;
 import basementhost.randomchad.manager.SettingsManager;
@@ -23,6 +25,7 @@ public final class UWUChatFork extends JavaPlugin {
 	private LanguageManager languageManager;
 	private PlayerStateManager playerStateManager;
 	private PlayerAccessManager playerAccessManager;
+	private PlayerMenuManager playerMenuManager;
 	private RewardManager rewardManager;
 	private ChatListener chatListener;
 
@@ -42,6 +45,7 @@ public final class UWUChatFork extends JavaPlugin {
 			chatListener = new ChatListener(this);
 			registerCommands();
 			getServer().getPluginManager().registerEvents(chatListener, this);
+			getServer().getPluginManager().registerEvents(new PlayerMenuListener(playerMenuManager), this);
 			getServer().getPluginManager().registerEvents(new PlayerSessionListener(playerAccessManager), this);
 			getLogger().info("Player preferences use " + playerStateManager.mode().fileName() + ".");
 			getComponentLogger().info(languageManager.getMessage("plugin.enabled"));
@@ -58,6 +62,9 @@ public final class UWUChatFork extends JavaPlugin {
 
 	@Override
 	public void onDisable() {
+		if (playerMenuManager != null) {
+			playerMenuManager.closeOpenMenus();
+		}
 		if (chatListener != null) {
 			chatListener.clear();
 		}
@@ -76,7 +83,9 @@ public final class UWUChatFork extends JavaPlugin {
 	}
 
 	private void registerCommands() {
-		UWUChatCommand handler = new UWUChatCommand(this);
+		PluginCommand root = Objects.requireNonNull(getCommand("uwuchat"), "Missing uwuchat in plugin.yml");
+		playerMenuManager = new PlayerMenuManager(this, root);
+		UWUChatCommand handler = new UWUChatCommand(this, playerMenuManager);
 		for (String name : List.of("uwuchat", "uwuchattoggle", "uwuchatreload")) {
 			PluginCommand command = Objects.requireNonNull(getCommand(name), "Missing command in plugin.yml: " + name);
 			command.setExecutor(handler);
@@ -90,6 +99,9 @@ public final class UWUChatFork extends JavaPlugin {
 			throw new IllegalArgumentException("Changing storage.mode requires a full server restart.");
 		}
 		settingsManager.publish(prepared);
+		if (playerMenuManager != null) {
+			playerMenuManager.closeOpenMenus();
+		}
 		if (playerStateManager != null) {
 			playerStateManager.setPersistenceEnabled(prepared.settings().persistPlayers());
 		}

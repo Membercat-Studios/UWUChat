@@ -1,6 +1,7 @@
 package basementhost.randomchad.util;
 
 import basementhost.randomchad.model.TranslationColor;
+import basementhost.randomchad.model.TranslationColor.Gradient;
 import basementhost.randomchad.model.TranslationColor.Paint;
 import basementhost.randomchad.model.TranslationColor.Rainbow;
 import basementhost.randomchad.model.TranslationColor.Solid;
@@ -17,9 +18,14 @@ import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntFunction;
 import java.util.random.RandomGenerator;
 
 public final class ChatComponentUtil {
+	private static final List<TextColor> RAINBOW_COLORS = List.of(NamedTextColor.RED, NamedTextColor.GOLD,
+			NamedTextColor.YELLOW, NamedTextColor.GREEN, NamedTextColor.AQUA, NamedTextColor.BLUE,
+			NamedTextColor.LIGHT_PURPLE);
+
 	private ChatComponentUtil() {
 	}
 
@@ -43,14 +49,14 @@ public final class ChatComponentUtil {
 		}
 		Paint paint = translationColor.pick(random);
 		TextColor solidColor = paint instanceof Solid solid ? solid.color() : null;
-		RainbowText rainbow = paint == Rainbow.INSTANCE ? new RainbowText() : null;
-		Component result = rebuild(original, plan, new Cursor(), solidColor, rainbow);
+		CharacterPaint characters = characterPaint(paint, original, plan, suffix);
+		Component result = rebuild(original, plan, new Cursor(), solidColor, characters);
 		if (!suffix.isEmpty()) {
 			// A separate sibling prevents the suffix from inheriting a click or hover action.
 			TextColor suffixColor = solidColor == null ? original.color() : solidColor;
-			Component coloredSuffix = rainbow == null
+			Component coloredSuffix = characters == null
 					? Component.text(" " + suffix, suffixColor)
-					: Component.empty().children(rainbow.parts(" " + suffix));
+					: Component.empty().children(characters.parts(" " + suffix));
 			result = Component.empty().append(result).append(coloredSuffix);
 		}
 		return new TranslationResult(result, !result.equals(original));
@@ -68,15 +74,59 @@ public final class ChatComponentUtil {
 		}
 	}
 
-	private static Component rebuild(Component original, TextPlan plan, Cursor cursor, TextColor color, RainbowText rainbow) {
+	private static CharacterPaint characterPaint(Paint paint, Component original, TextPlan plan, String suffix) {
+		if (paint == Rainbow.INSTANCE) {
+			return new CharacterPaint(index -> RAINBOW_COLORS.get(index % RAINBOW_COLORS.size()));
+		}
+		if (paint instanceof Gradient gradient) {
+			BreakIterator characters = BreakIterator.getCharacterInstance(Locale.ROOT);
+			int length = countVisible(original, plan, new Cursor(), characters) + countVisible(" " + suffix, characters);
+			return new CharacterPaint(index -> gradient.colorAt(index, length));
+		}
+		return null;
+	}
+
+	private static int countVisible(Component original, TextPlan plan, Cursor cursor, BreakIterator characters) {
+		int count = 0;
+		if (original instanceof TextComponent text) {
+			int start = cursor.offset;
+			cursor.offset += text.content().length();
+			count = countVisible(plan.renderRange(start, cursor.offset), characters);
+		} else {
+			cursor.offset++;
+		}
+		for (Component child : original.children()) {
+			count += countVisible(child, plan, cursor, characters);
+		}
+		return count;
+	}
+
+	private static int countVisible(String text, BreakIterator characters) {
+		characters.setText(text);
+		int count = 0;
+		int start = characters.first();
+		for (int end = characters.next(); end != BreakIterator.DONE; end = characters.next()) {
+			if (isVisible(text.codePointAt(start))) {
+				count++;
+			}
+			start = end;
+		}
+		return count;
+	}
+
+	private static boolean isVisible(int codePoint) {
+		return !Character.isWhitespace(codePoint) && !Character.isSpaceChar(codePoint);
+	}
+
+	private static Component rebuild(Component original, TextPlan plan, Cursor cursor, TextColor color, CharacterPaint characters) {
 		Component result = original;
 		List<Component> prefix = List.of();
 		if (original instanceof TextComponent literal) {
 			int start = cursor.offset;
 			cursor.offset += literal.content().length();
 			String content = plan.renderRange(start, cursor.offset);
-			if (rainbow != null && !content.isEmpty()) {
-				prefix = rainbow.parts(content);
+			if (characters != null && !content.isEmpty()) {
+				prefix = characters.parts(content);
 				result = literal.content("");
 			} else if (!content.equals(literal.content())) {
 				result = literal.content(content);
@@ -95,7 +145,7 @@ public final class ChatComponentUtil {
 		updated.addAll(prefix);
 		boolean changed = !prefix.isEmpty();
 		for (Component child : children) {
-			Component replacement = rebuild(child, plan, cursor, color, rainbow);
+			Component replacement = rebuild(child, plan, cursor, color, characters);
 			updated.add(replacement);
 			changed |= replacement != child;
 		}
@@ -106,13 +156,14 @@ public final class ChatComponentUtil {
 		private int offset;
 	}
 
-	private static final class RainbowText {
-		private static final List<TextColor> COLORS = List.of(NamedTextColor.RED, NamedTextColor.GOLD,
-				NamedTextColor.YELLOW, NamedTextColor.GREEN, NamedTextColor.AQUA, NamedTextColor.BLUE,
-				NamedTextColor.LIGHT_PURPLE);
-
+	private static final class CharacterPaint {
 		private final BreakIterator characters = BreakIterator.getCharacterInstance(Locale.ROOT);
+		private final IntFunction<TextColor> color;
 		private int nextColor;
+
+		private CharacterPaint(IntFunction<TextColor> color) {
+			this.color = color;
+		}
 
 		private List<Component> parts(String text) {
 			characters.setText(text);
@@ -120,13 +171,8 @@ public final class ChatComponentUtil {
 			int start = characters.first();
 			for (int end = characters.next(); end != BreakIterator.DONE; end = characters.next()) {
 				String character = text.substring(start, end);
-				int codePoint = character.codePointAt(0);
-				if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
-					parts.add(Component.text(character));
-				} else {
-					parts.add(Component.text(character, COLORS.get(nextColor)));
-					nextColor = (nextColor + 1) % COLORS.size();
-				}
+				parts.add(isVisible(character.codePointAt(0))
+						? Component.text(character, color.apply(nextColor++)) : Component.text(character));
 				start = end;
 			}
 			return parts;

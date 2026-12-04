@@ -17,6 +17,7 @@ import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -120,6 +121,9 @@ public final class PlayerAccessManager {
 	}
 
 	public boolean canChooseColor(Player player, String preset) {
+		if (ColorUtil.DEFAULT_PRESET.equals(preset)) {
+			return true;
+		}
 		String permission = COLOR_PERMISSION_PREFIX + preset;
 		if (player.isPermissionSet(permission)) {
 			return player.hasPermission(permission);
@@ -127,17 +131,36 @@ public final class PlayerAccessManager {
 		return player.hasPermission(ALL_COLORS_PERMISSION);
 	}
 
+	public List<String> allColors(UwuSettings settings) {
+		return Stream.concat(Stream.of(ColorUtil.DEFAULT_PRESET), settings.translationColors().keySet().stream().sorted()).toList();
+	}
+
+	public List<String> personalColors(Player player, UwuSettings settings) {
+		return allColors(settings).stream().filter(preset -> canChooseColor(player, preset)).toList();
+	}
+
 	public boolean canOverwriteColor(CommandSender sender) {
-		if (!sender.hasPermission(OVERWRITE_COLOR_PERMISSION)) {
+		return canOverwrite(sender, OVERWRITE_COLOR_PERMISSION);
+	}
+
+	public boolean canOverwriteChance(CommandSender sender) {
+		return canOverwrite(sender, "uwuchat.setchance.overwrite");
+	}
+
+	private static boolean canOverwrite(CommandSender sender, String permission) {
+		if (!sender.hasPermission(permission)) {
 			return false;
 		}
-		// A wildcard grant unlocks styles, but it must not expand into administrative access.
+		// A wildcard can unlock personal choices without granting administrative access.
 		return sender.isOp() || sender.getEffectivePermissions().stream()
-				.anyMatch(info -> info.getValue() && OVERWRITE_COLOR_PERMISSION.equals(info.getPermission()));
+				.anyMatch(info -> info.getValue() && permission.equals(info.getPermission()));
 	}
 
 	// Read concrete grants for this player so separate intervals cannot grant the gap between them.
 	public Stream<ChanceRange> adjustmentRanges(Player player) {
+		if (player.hasPermission("uwuchat.setchance.0-100")) {
+			return Stream.of(new ChanceRange(0, 100));
+		}
 		return player.getEffectivePermissions().stream()
 				.filter(PermissionAttachmentInfo::getValue)
 				.map(PermissionAttachmentInfo::getPermission)

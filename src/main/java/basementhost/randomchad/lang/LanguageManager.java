@@ -60,11 +60,51 @@ public final class LanguageManager {
 		missing.removeAll(selectedTemplates.keySet());
 		if (!missing.isEmpty()) {
 			plugin.getLogger().warning("Missing language keys in " + fileName + ": " + missing
-					+ ". Using bundled English for these keys.");
+					+ ". Using bundled templates for these keys.");
 		}
 		Map<String, String> complete = new HashMap<>(bundledEnglish);
-		complete.putAll(selectedTemplates);
+		if (!DEFAULT_LANGUAGE.equals(fileName)) {
+			try (InputStream input = plugin.getResource("lang/" + fileName)) {
+				if (input != null) {
+					complete.putAll(parseTemplates(new String(input.readAllBytes(), StandardCharsets.UTF_8), "bundled " + fileName));
+				}
+			}
+		}
+		selectedTemplates.forEach((key, template) -> complete.put(key, key.startsWith("command.help.")
+				? refreshHelpAccent(template, complete.get(key)) : template));
 		return new LanguageBundle(fileName, complete);
+	}
+
+	private static String refreshHelpAccent(String template, String bundled) {
+		if (bundled == null) {
+			return template;
+		}
+		// Refresh the old stock wrappers while retaining the command and description text.
+		String oldTag;
+		if (template.startsWith("<white>/{label} ") && template.contains("</white> <gray>")) {
+			oldTag = "white";
+		} else if (template.startsWith("<light_purple><bold>") && template.endsWith("</bold></light_purple>")) {
+			oldTag = "light_purple";
+		} else {
+			return template;
+		}
+		int openingEnd = bundled.indexOf('>');
+		String oldClose = "</" + oldTag + ">";
+		int start = oldTag.length() + 2;
+		int close = template.indexOf(oldClose);
+		if (!bundled.startsWith("<") || openingEnd < 2 || close < start) {
+			return template;
+		}
+		if ("white".equals(oldTag) && template.indexOf('<', start) != close) {
+			return template;
+		}
+		if ("light_purple".equals(oldTag) && template.indexOf('<', start + "<bold>".length()) != close - "</bold>".length()) {
+			return template;
+		}
+		String openingTag = bundled.substring(1, openingEnd);
+		String closingTag = openingTag.split(":", 2)[0];
+		return bundled.substring(0, openingEnd + 1) + template.substring(start, close)
+				+ "</" + closingTag + ">" + template.substring(close + oldClose.length());
 	}
 
 	private Map<String, String> parseTemplates(String text, String description) throws InvalidConfigurationException {
@@ -106,6 +146,10 @@ public final class LanguageManager {
 			}
 			return Component.text(key);
 		}
+		return renderTemplate(template, placeholders);
+	}
+
+	public Component renderTemplate(String template, Map<String, String> placeholders) {
 		ArrayList<TagResolver> resolvers = new ArrayList<>();
 		for (Map.Entry<String, String> entry : placeholders.entrySet()) {
 			String name = entry.getKey().toLowerCase(Locale.ROOT);

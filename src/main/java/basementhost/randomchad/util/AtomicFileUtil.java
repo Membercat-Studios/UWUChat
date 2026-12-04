@@ -13,7 +13,7 @@ public final class AtomicFileUtil {
 
 	public static void writeUtf8(Path destination, String content) throws IOException {
 		Files.createDirectories(destination.getParent());
-		Path temporary = Files.createTempFile(destination.getParent(), "players-", ".tmp");
+		Path temporary = Files.createTempFile(destination.getParent(), destination.getFileName() + "-", ".tmp");
 		try {
 			Files.writeString(temporary, content, StandardCharsets.UTF_8);
 			try {

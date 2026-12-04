@@ -1,0 +1,35 @@
+# Apply edits with /uwuchat reload.
+config-version: 1
+
+# Default color. Accepts inherit, rainbow, a named color, "&d", "#FF99CC", or a gradient list.
+default-translation-color: inherit
+
+# Presets for /uwuchat setcolor <name>. Rainbow is built in.
+# A gradient uses two to eight fixed colors. Quote hex values so # is not read as a comment.
+translation-colors:
+  pink: "#FF99CC"
+  lavender: "#C4A7FF"
+  aqua: aqua
+  red: red
+  inherit: inherit
+  sunset: ["#FF85AB", "#FFD28A", "#B8A9FF"]
+
+# Draw one preset per transformed message. Weights are relative.
+translation-color-groups:
+  pastel:
+    pink: 3
+    lavender: 2
+    aqua: 1
+
+# Items shown in the color menu for presets and groups.
+fallback-icon: NAME_TAG
+icons:
+  default: LIGHT_GRAY_DYE
+  inherit: GRAY_DYE
+  red: RED_DYE
+  pink: PINK_DYE
+  lavender: PURPLE_DYE
+  aqua: CYAN_DYE
+  rainbow: FIREWORK_STAR
+  sunset: ORANGE_DYE
+  pastel: PINK_DYE

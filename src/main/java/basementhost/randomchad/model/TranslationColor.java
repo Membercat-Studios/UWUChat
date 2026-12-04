@@ -8,7 +8,7 @@ import java.util.random.RandomGenerator;
 public sealed interface TranslationColor permits TranslationColor.Paint, TranslationColor.Group {
 	Paint pick(RandomGenerator random);
 
-	sealed interface Paint extends TranslationColor permits Solid, Rainbow {
+	sealed interface Paint extends TranslationColor permits Solid, Rainbow, Gradient {
 		@Override
 		default Paint pick(RandomGenerator random) {
 			return this;
@@ -20,6 +20,24 @@ public sealed interface TranslationColor permits TranslationColor.Paint, Transla
 
 	enum Rainbow implements Paint {
 		INSTANCE
+	}
+
+	record Gradient(List<TextColor> stops) implements Paint {
+		public static final int MIN_STOPS = 2;
+		public static final int MAX_STOPS = 8;
+
+		public Gradient {
+			stops = List.copyOf(stops);
+			if (stops.size() < MIN_STOPS || stops.size() > MAX_STOPS) {
+				throw new IllegalArgumentException("A gradient requires two to eight color stops.");
+			}
+		}
+
+		public TextColor colorAt(int index, int length) {
+			double position = (double) index * (stops.size() - 1) / Math.max(1, length - 1);
+			int segment = Math.min((int) position, stops.size() - 2);
+			return TextColor.lerp((float) (position - segment), stops.get(segment), stops.get(segment + 1));
+		}
 	}
 
 	record WeightedPaint(Paint paint, int weight) {

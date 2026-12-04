@@ -21,7 +21,8 @@ public record UwuSettings(
 		boolean rewardsEnabled,
 		int rewardCooldownSeconds,
 		List<String> commands,
-		boolean debug
+		boolean debug,
+		PlayerMenuSettings menu
 ) {
 	public UwuSettings {
 		translationColors = Map.copyOf(translationColors);

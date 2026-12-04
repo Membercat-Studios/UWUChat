@@ -1,11 +1,14 @@
 package basementhost.randomchad.util;
 
+import basementhost.randomchad.model.TranslationColor.Gradient;
 import basementhost.randomchad.model.TranslationColor.Paint;
 import basementhost.randomchad.model.TranslationColor.Rainbow;
 import basementhost.randomchad.model.TranslationColor.Solid;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -25,26 +28,55 @@ public final class ColorUtil {
 		return !DEFAULT_PRESET.equals(id) && PRESET_ID.matcher(id).matches();
 	}
 
-	public static Paint parse(String configured, String path) {
-		String value = configured.trim().toLowerCase(Locale.ROOT);
+	public static Paint parse(Object configured, String path) {
+		if (configured instanceof List<?> stops) {
+			if (stops.size() < Gradient.MIN_STOPS || stops.size() > Gradient.MAX_STOPS) {
+				throw invalid(path, "a gradient with two to eight color stops");
+			}
+			List<TextColor> colors = new ArrayList<>();
+			for (int index = 0; index < stops.size(); index++) {
+				Object stop = stops.get(index);
+				TextColor color = stop instanceof String name ? parseSolid(normalize(name)) : null;
+				if (color == null) {
+					throw invalid(path + "[" + index + "]", "a named color, &0-&f, or #RRGGBB");
+				}
+				colors.add(color);
+			}
+			return new Gradient(colors);
+		}
+		if (!(configured instanceof String text)) {
+			throw invalid(path, "a color string or a list of gradient stops");
+		}
+		String value = normalize(text);
 		if (value.equals("inherit")) {
 			return new Solid(null);
 		}
 		if (value.equals(RAINBOW_PRESET)) {
 			return Rainbow.INSTANCE;
 		}
+		TextColor color = parseSolid(value);
+		if (color == null) {
+			throw invalid(path, "inherit, rainbow, a named color, &0-&f, #RRGGBB, or a list of gradient stops");
+		}
+		return new Solid(color);
+	}
+
+	private static String normalize(String configured) {
+		return configured.trim().toLowerCase(Locale.ROOT);
+	}
+
+	private static TextColor parseSolid(String value) {
 		if (value.length() == 2 && value.charAt(0) == '&') {
 			int index = "0123456789abcdef".indexOf(value.charAt(1));
 			if (index >= 0) {
-				return new Solid(TextColor.color(LEGACY_COLORS[index]));
+				return TextColor.color(LEGACY_COLORS[index]);
 			}
 		}
-		TextColor color = value.matches("#[0-9a-f]{6}")
+		return value.matches("#[0-9a-f]{6}")
 				? TextColor.fromHexString(value) : NamedTextColor.NAMES.value(value);
-		if (color == null) {
-			throw new IllegalArgumentException("config.yml: " + path
-					+ " must be inherit, rainbow, a named color, &0-&f, or #RRGGBB");
-		}
-		return new Solid(color);
+	}
+
+	private static IllegalArgumentException invalid(String path, String expected) {
+		return new IllegalArgumentException("colors.yml: " + path + " must be " + expected);
 	}
 }

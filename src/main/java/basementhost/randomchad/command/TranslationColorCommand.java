@@ -11,7 +11,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -114,14 +113,11 @@ final class TranslationColorCommand {
 	}
 
 	List<String> options(CommandSender sender, UwuSettings settings, boolean overwrite) {
-		List<String> options = new ArrayList<>();
-		options.add(ColorUtil.DEFAULT_PRESET);
-		settings.translationColors().keySet().stream()
-				.filter(preset -> overwrite || (sender instanceof Player player
-						&& plugin.getPlayerAccessManager().canChooseColor(player, preset)))
-				.sorted()
-				.forEach(options::add);
-		return options;
+		if (overwrite) {
+			return plugin.getPlayerAccessManager().allColors(settings);
+		}
+		return sender instanceof Player player
+				? plugin.getPlayerAccessManager().personalColors(player, settings) : List.of(ColorUtil.DEFAULT_PRESET);
 	}
 
 	private void showOptions(Player player, LanguageManager language, UwuSettings settings) {

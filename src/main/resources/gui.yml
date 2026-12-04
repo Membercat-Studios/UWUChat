@@ -1,0 +1,32 @@
+# Apply edits with /uwuchat reload.
+enabled: true  # Close all UWUChat interfaces when false.
+
+chance:
+  # Percentage points per click. Use 0.01 to 100, with at most two decimal places.
+  increase-percent: 5
+  decrease-percent: 5
+
+main:
+  rows: 3  # 1 to 6.
+  title: ""  # Can use miniMessage. Leave blank to use the selected language. Supports {view}, {page}, and {pages}.
+  # Slots start at 0 and must be unique for it to work.
+  buttons:
+    toggle: {slot: 10, icon: LEVER}
+    lower-chance: {slot: 11, icon: RED_DYE}
+    chance: {slot: 12, icon: CLOCK}
+    raise-chance: {slot: 13, icon: LIME_DYE}
+    colors: {slot: 14, icon: NAME_TAG}
+    help: {slot: 16, icon: BOOK}
+    close: {slot: 26, icon: BARRIER}
+
+colors:
+  rows: 6  # 2 to 6. The bottom row is reserved for navigation.
+  title: ""  # Can use miniMessage. Leave blank to use the selected language. Supports {view}, {page}, and {pages}.
+  initial-view: available  # available or all.
+  highlight-active: true  # Show a glint on the active preset.
+  # Navigation columns run from 0 to 8 in the bottom row.
+  buttons:
+    previous: {column: 0, icon: ARROW}
+    back: {column: 4, icon: OAK_DOOR}
+    filter: {column: 6, icon: HOPPER}
+    next: {column: 8, icon: ARROW}

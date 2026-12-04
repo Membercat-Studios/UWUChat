@@ -21,24 +21,7 @@ translation:
   protect-urls: true
   protect-emails: true
 
-# Default color. Accepts inherit, rainbow, a named color, "&d", or "#FF99CC".
-translation-color: inherit
-
-# Options for /uwuchat setcolor <name>. Rainbow is built in.
-translation-colors:
-  pink: "#FF99CC"
-  lavender: "#C4A7FF"
-  aqua: aqua
-  red: red
-  inherit: inherit
-
-# Each transformed message draws one color from its group. Weights are relative.
-translation-color-groups:
-  pastel:
-    pink: 3
-    lavender: 2
-    aqua: 1
-
+# Configure colors, weighted groups, and color menu items in colors.yml.
 # Random plain-text suffix. Use [] to skip suffixes.
 suffixes:
   - "~"
@@ -61,6 +44,8 @@ player-settings:
 storage:
   mode: sqlite  # yaml (players.yml) or sqlite (data.db). Restart to switch.
   migrate-yaml: true  # Import players.yml when initializing SQLite. Keep the source file.
+
+# Configure the player control panel in gui.yml.
 
 # Rewards
 rewards:

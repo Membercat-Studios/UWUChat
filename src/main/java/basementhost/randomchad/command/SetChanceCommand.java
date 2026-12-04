@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 
 // exclusive setchance logic
 final class SetChanceCommand {
-	static final String OVERWRITE_PERMISSION = "uwuchat.setchance.overwrite";
 	private final UWUChatFork plugin;
 
 	SetChanceCommand(UWUChatFork plugin) {
@@ -59,7 +58,7 @@ final class SetChanceCommand {
 
 	private void overwrite(CommandSender sender, String[] args) {
 		LanguageManager language = plugin.getLanguageManager();
-		if (!sender.hasPermission(OVERWRITE_PERMISSION)) {
+		if (!plugin.getPlayerAccessManager().canOverwriteChance(sender)) {
 			sender.sendMessage(language.getMessage("command.no-permission"));
 			return;
 		}
