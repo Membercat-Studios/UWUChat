@@ -16,6 +16,7 @@ import net.kyori.adventure.text.format.TextColor;
 
 import java.text.BreakIterator;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntFunction;
@@ -34,19 +35,20 @@ public final class ChatComponentUtil {
 			RandomGenerator random
 	) {
 		StringBuilder text = new StringBuilder();
-		collectText(original, text);
+		BitSet interactiveText = new BitSet();
+		collectText(original, text, interactiveText, false);
 		String messageText = text.toString();
 		if (messageText.replace('\0', ' ').isBlank()) {
 			return new TranslationResult(original, false);
 		}
-		TextPlan plan = transformer.plan(messageText, settings.translation());
-		String suffix = "";
-		if (settings.translation().suffixEnabled() && !settings.suffixes().isEmpty()) {
-			suffix = settings.suffixes().get(random.nextInt(settings.suffixes().size()));
-		}
-		if (suffix.isEmpty() && plan.insertions().isEmpty() && messageText.equals(plan.letters())) {
+		TextPlan plan = transformer.plan(messageText, interactiveText, settings, random);
+		if (!plan.changed()) {
 			return new TranslationResult(original, false);
 		}
+		if (plan.suffixOffset() >= 0 && interactiveText.get(plan.suffixOffset())) {
+			plan = plan.withDetachedSuffix();
+		}
+		String suffix = plan.appendedSuffix();
 		Paint paint = translationColor.pick(random);
 		TextColor solidColor = paint instanceof Solid solid ? solid.color() : null;
 		CharacterPaint characters = characterPaint(paint, original, plan, suffix);
@@ -55,22 +57,27 @@ public final class ChatComponentUtil {
 			// A separate sibling prevents the suffix from inheriting a click or hover action.
 			TextColor suffixColor = solidColor == null ? original.color() : solidColor;
 			Component coloredSuffix = characters == null
-					? Component.text(" " + suffix, suffixColor)
-					: Component.empty().children(characters.parts(" " + suffix));
+					? Component.text(suffix, suffixColor)
+					: Component.empty().children(characters.parts(suffix));
 			result = Component.empty().append(result).append(coloredSuffix);
 		}
 		return new TranslationResult(result, !result.equals(original));
 	}
 
-	private static void collectText(Component component, StringBuilder text) {
+	private static void collectText(Component component, StringBuilder text, BitSet interactiveText, boolean inherited) {
+		boolean interactive = inherited || component.clickEvent() != null || component.hoverEvent() != null;
+		int start = text.length();
 		if (component instanceof TextComponent literal) {
 			text.append(literal.content());
 		} else {
 			// Opaque content is left intact and separates the text runs on either side.
 			text.append('\0');
 		}
+		if (interactive) {
+			interactiveText.set(start, text.length());
+		}
 		for (Component child : component.children()) {
-			collectText(child, text);
+			collectText(child, text, interactiveText, interactive);
 		}
 	}
 
@@ -80,7 +87,7 @@ public final class ChatComponentUtil {
 		}
 		if (paint instanceof Gradient gradient) {
 			BreakIterator characters = BreakIterator.getCharacterInstance(Locale.ROOT);
-			int length = countVisible(original, plan, new Cursor(), characters) + countVisible(" " + suffix, characters);
+			int length = countVisible(original, plan, new Cursor(), characters) + countVisible(suffix, characters);
 			return new CharacterPaint(index -> gradient.colorAt(index, length));
 		}
 		return null;
@@ -91,7 +98,7 @@ public final class ChatComponentUtil {
 		if (original instanceof TextComponent text) {
 			int start = cursor.offset;
 			cursor.offset += text.content().length();
-			count = countVisible(plan.renderRange(start, cursor.offset), characters);
+			count = countVisible(plan.renderRange(text.content(), start), characters);
 		} else {
 			cursor.offset++;
 		}
@@ -124,7 +131,7 @@ public final class ChatComponentUtil {
 		if (original instanceof TextComponent literal) {
 			int start = cursor.offset;
 			cursor.offset += literal.content().length();
-			String content = plan.renderRange(start, cursor.offset);
+			String content = plan.renderRange(literal.content(), start);
 			if (characters != null && !content.isEmpty()) {
 				prefix = characters.parts(content);
 				result = literal.content("");

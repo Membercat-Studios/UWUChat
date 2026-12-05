@@ -13,7 +13,6 @@ public record UwuSettings(
 		TranslationOptions translation,
 		TranslationColor.Paint color,
 		Map<String, TranslationColor> translationColors,
-		List<String> suffixes,
 		boolean defaultPlayerEnabled,
 		boolean persistPlayers,
 		StorageMode storageMode,
@@ -22,11 +21,11 @@ public record UwuSettings(
 		int rewardCooldownSeconds,
 		List<String> commands,
 		boolean debug,
-		PlayerMenuSettings menu
+		PlayerMenuSettings menu,
+		TransformationSettings transformations
 ) {
 	public UwuSettings {
 		translationColors = Map.copyOf(translationColors);
-		suffixes = List.copyOf(suffixes);
 		commands = List.copyOf(commands);
 	}
 
@@ -53,7 +52,6 @@ public record UwuSettings(
 
 	public record TranslationOptions(
 			boolean enabled,
-			boolean replaceLetters,
 			boolean insertBeforePunctuation,
 			boolean suffixEnabled,
 			boolean protectUrls,

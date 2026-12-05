@@ -1,0 +1,88 @@
+# Apply edits with /uwuchat reload. The first matching language wins.
+# Tracks upgrades to the bundled suffix lists.
+suffix-defaults-version: 3
+priority: [ja, zh-hant, zh-hans, en]
+fallback-to-english: true  # Apply English rules when no language matches.
+
+# Recognized marks for ending variants. Placement and requirement apply to Japanese and Chinese.
+punctuation:
+  marks: "。！？.!?…"
+  required: false  # Modify messages without a configured sentence ending as well.
+  insert-before: true  # Use false to add the suffix after the marks.
+
+# Replacements match literal text in list order. Use [] to disable them for one language.
+# Match defaults to anywhere. Use token-start after whitespace or whole-word for a standalone word.
+rules:
+  ja:
+    replacements:
+      - {from: "ありがとう", to: "ありがと〜", match: whole-word}
+      - {from: "おはよう", to: "おはよ〜", match: whole-word}
+    suffixes: ["にゃ〜", "〜っ", " えへへ", " ♪", " ♡", " (´▽｀)"]
+    # Kana matches automatically. These clues cover some kanji-only messages.
+    hint-characters: "気働込辻峠畑凪榊匂枠栃凧仮図駅"
+    hint-words: ["駄目", "大変", "何卒"]
+  zh-hant:
+    replacements:
+      - {from: "謝謝", to: "蟹蟹"}
+      - {from: "哈囉", to: "嗨嗨"}
+    suffixes: ["喵～", "喵嗚~", "呀～", "啦♪", " 嘿嘿~", " ✧", " (｡•ᴗ•｡)"]
+    # Bopomofo also matches this rule. These are practical clues, not a dictionary.
+    hint-characters: "這麼嗎們體學聽說讓還對從兩實應歡樂賣灣臺區點寫網關與萬貓沒總樣廣邊讀訊覺讚燈顏麵廚髮厲擁歸專數據囉嘍嚕嗚鬧擴釋權啟續檔經"
+    hint-words: ["開心", "資訊", "預設", "哈囉", "哈嘍", "哈嚕", "謝謝", "請問", "伺服器", "連線", "上線", "訊息", "設定"]
+  zh-hans:
+    replacements:
+      - {from: "谢谢", to: "蟹蟹"}
+      - {from: "哈喽", to: "嗨嗨"}
+    suffixes: ["喵~", "喵呜~", "呀~", "啦♪", " 嘿嘿~", " ✧", "捏~", " (｡•ᴗ•｡)"]
+    hint-characters: "这个吗们说话语听让还对从两实应欢乐卖湾网关没总样广边读讯觉赞灯颜厨发厉拥归专简选难护认给请谁过远门书车东买电鸟鱼汉译开喽啰噜呜闹问设试转连线脑软输换层队级经条谢爱扩释获权启续档"
+    hint-words: ["哈喽", "服务器", "上线", "下线", "没事", "谢谢", "设置", "发消息"]
+  en:
+    replacements:
+      - {from: "R", to: "W", match: token-start}
+      - {from: "L", to: "W", match: token-start}
+      - {from: "r", to: "w"}
+      - {from: "l", to: "w"}
+      - {from: "R", to: "w"}
+      - {from: "L", to: "w"}
+    # Used when the end of the message does not trigger a punctuation effect.
+    suffixes:
+      - "~"
+      - "(◡ ω ◡)"
+      - "(⑅˘꒳˘)"
+      - "Uwu"
+      - "uwU"
+      - "ÚwÚ"
+      - "uwu"
+      - "☆w☆"
+      - "✧w✧"
+      - "♥w♥"
+      - "(˘ᵕ˘)"
+      - "owo~"
+      - "(๑>ᴗ<๑)"
+      - "✿ uwu"
+
+# Each matching sentence ending draws one variant. Existing punctuation is preserved.
+# Mixed means both ? and !. Pause means an ellipsis or repeated periods.
+# Omit a category to leave that ending to the normal rules. Use [] to suppress that ending's suffix.
+# An empty normal suffix list disables all suffixes for the corresponding language.
+ending-variants:
+  ja:
+    question: [" ん〜", " (・ω・)", " はて (・・)"]
+    exclamation: ["にゃーっ", " わっ♪", " ✧(≧▽≦)✧"]
+    mixed: [" えっ", " (⊙ω⊙)", " わっ!? (°o°)"]
+    pause: [" うーん", " (˘ω˘)", " ふぅ"]
+  zh-hant:
+    question: ["喵 (・ω・)", " 欸～", " 咦 (・・)"]
+    exclamation: ["耶～♪", " 啊哈！(≧▽≦)", " ☆(≧▽≦)"]
+    mixed: [" 咦", " 欸？！(⊙ω⊙)", " (๑°o°๑)"]
+    pause: [" 唔", " 嗯 (˘ω˘)", " (｡-ω-)"]
+  zh-hans:
+    question: ["喵 (・ω・)", " 诶~", " 咦 (・・)"]
+    exclamation: ["耶~♪", " 啊哈！(≧▽≦)", " ☆(≧▽≦)"]
+    mixed: [" 咦", " 诶？！(⊙ω⊙)", " (๑°o°๑)"]
+    pause: [" 呃", " 嗯 (˘ω˘)", " (｡-ω-)"]
+  en:
+    question: ["owo~", "uwu (・ω・?)", "(・・?)", "(⑅˘꒳˘)", "uwU", "uwu"]
+    exclamation: ["yay~", "uwu! (≧▽≦)", "✧w✧", "Uwu", "☆w☆", "♥w♥", "✿ uwu"]
+    mixed: ["owo?! (⊙ω⊙)", "Σ(･ω･ﾉ)ﾉ", "uwu (๑°o°๑)", "ÚwÚ", "(๑>ᴗ<๑)"]
+    pause: ["owo…", "uwu (˘ω˘)", "(´-ω-`)", "~", "(◡ ω ◡)", "(˘ᵕ˘)"]

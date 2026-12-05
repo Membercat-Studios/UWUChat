@@ -59,15 +59,17 @@ public final class SettingsManager {
 				values.integer("high-translation-chance", 0, 100),
 				values.integer("medium-translation-chance", 0, 100),
 				values.integer("low-translation-chance", 0, 100),
-				new TranslationOptions(values.bool("translation.enabled"), values.bool("translation.replace-r-and-l"),
+				new TranslationOptions(values.bool("translation.enabled"),
 						values.bool("translation.insert-uwu-before-punctuation"), values.bool("translation.suffix-enabled"),
 						values.bool("translation.protect-urls"), values.bool("translation.protect-emails")),
-				colors.defaultColor(), colors.presets(), values.strings("suffixes"),
+				colors.defaultColor(), colors.presets(),
 				values.bool("player-settings.default-enabled"), values.bool("player-settings.persist"),
 				StorageMode.parse(values.string("storage.mode")), values.bool("storage.migrate-yaml"),
 				values.bool("rewards.enabled"), values.integer("rewards.cooldown-seconds", 0, Integer.MAX_VALUE),
 				commands, values.bool("debug"),
-				GuiSettingsLoader.load(dataFolder, bundled("gui.yml"), yaml, languages, colors)
+				GuiSettingsLoader.load(dataFolder, bundled("gui.yml"), yaml, languages, colors),
+				TransformationSettingsLoader.load(dataFolder, bundled("transformations.yml"), yaml.get("suffixes"),
+						yaml.get("translation.replace-r-and-l"))
 		);
 		LanguageManager.LanguageBundle language = languages.prepare(settings.language());
 		if (yaml.contains("brewery-hook")) {

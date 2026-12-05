@@ -15,26 +15,13 @@ low-translation-chance: 10
 # Message style
 translation:
   enabled: true
-  replace-r-and-l: true
-  insert-uwu-before-punctuation: true
-  suffix-enabled: true
+  insert-uwu-before-punctuation: true  # English rule. An ending variant takes priority at the end.
+  suffix-enabled: true  # Applies to all languages.
   protect-urls: true
   protect-emails: true
 
 # Configure colors, weighted groups, and color menu items in colors.yml.
-# Random plain-text suffix. Use [] to skip suffixes.
-suffixes:
-  - "~"
-  - "(◡ ω ◡)"
-  - "(⑅˘꒳˘)"
-  - "Uwu"
-  - "uwU"
-  - "ÚwÚ"
-  - "uwu"
-  - "☆w☆"
-  - "✧w✧"
-  - "♥w♥"
-  - "(˘ᵕ˘)"
+# Configure text replacements and suffixes in transformations.yml.
 
 # Player preferences
 player-settings:
