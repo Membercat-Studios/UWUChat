@@ -21,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 
 // l18n manager
 public final class LanguageManager {
@@ -138,6 +139,14 @@ public final class LanguageManager {
 	}
 
 	public Component getMessage(String key, Map<String, String> placeholders) {
+		return getMessage(key, placeholders, Placeholder::unparsed);
+	}
+
+	public Component getMessage(String key, String placeholder, Component value) {
+		return getMessage(key, Map.of(placeholder, value), Placeholder::component);
+	}
+
+	private <T> Component getMessage(String key, Map<String, T> placeholders, BiFunction<String, T, TagResolver> resolver) {
 		LanguageBundle bundle = plugin.getSettingsManager().snapshot().language();
 		String template = bundle.templates().get(key);
 		if (template == null) {
@@ -146,18 +155,22 @@ public final class LanguageManager {
 			}
 			return Component.text(key);
 		}
-		return renderTemplate(template, placeholders);
+		return renderTemplate(template, placeholders, resolver);
 	}
 
 	public Component renderTemplate(String template, Map<String, String> placeholders) {
+		return renderTemplate(template, placeholders, Placeholder::unparsed);
+	}
+
+	private <T> Component renderTemplate(String template, Map<String, T> placeholders, BiFunction<String, T, TagResolver> resolver) {
 		ArrayList<TagResolver> resolvers = new ArrayList<>();
-		for (Map.Entry<String, String> entry : placeholders.entrySet()) {
+		for (Map.Entry<String, T> entry : placeholders.entrySet()) {
 			String name = entry.getKey().toLowerCase(Locale.ROOT);
 			if (!name.matches("[a-z0-9_-]+")) {
 				throw new IllegalArgumentException("Invalid language placeholder name: " + name);
 			}
 			template = template.replace("{" + entry.getKey() + "}", "<" + name + ">");
-			resolvers.add(Placeholder.unparsed(name, entry.getValue()));
+			resolvers.add(resolver.apply(name, entry.getValue()));
 		}
 		return miniMessage.deserialize(template, resolvers.toArray(TagResolver[]::new));
 	}

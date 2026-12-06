@@ -28,6 +28,14 @@ public final class ColorUtil {
 		return !DEFAULT_PRESET.equals(id) && PRESET_ID.matcher(id).matches();
 	}
 
+	public static TextColor parseTextColor(String configured, String path) {
+		TextColor color = parseSolid(normalize(configured));
+		if (color == null) {
+			throw invalid(path, "a named color, &0-&f, or #RRGGBB");
+		}
+		return color;
+	}
+
 	public static Paint parse(Object configured, String path) {
 		if (configured instanceof List<?> stops) {
 			if (stops.size() < Gradient.MIN_STOPS || stops.size() > Gradient.MAX_STOPS) {

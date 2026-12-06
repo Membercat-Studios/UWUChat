@@ -8,6 +8,7 @@ import basementhost.randomchad.model.PlayerMenuSettings.ColorView;
 import basementhost.randomchad.model.PlayerMenuSettings.Colors;
 import basementhost.randomchad.model.PlayerMenuSettings.Item;
 import basementhost.randomchad.model.PlayerMenuSettings.Main;
+import basementhost.randomchad.model.PlayerMenuSettings.MenuType;
 import basementhost.randomchad.model.PlayerMenuSettings.Navigation;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -88,7 +89,7 @@ final class GuiSettingsLoader {
 	private static PlayerMenuSettings read(YamlConfiguration yaml, YamlConfiguration defaults, LanguageManager languages,
 			ColorSettingsLoader.Settings colorSettings) {
 		Values values = new Values(yaml, defaults);
-		for (String path : List.of("chance", "main", "colors")) {
+		for (String path : List.of("chest", "dialogue", "chance", "main", "colors")) {
 			values.requireSection(path);
 		}
 		int mainRows = values.integer("main.rows", 1, 6);
@@ -98,8 +99,14 @@ final class GuiSettingsLoader {
 		Colors colors = new Colors(colorRows,
 				values.title("colors.title", languages, Map.of("view", "Colors", "page", "1", "pages", "1")),
 				values.initialColorView(), colorSettings.fallbackIcon(), values.bool("colors.highlight-active"),
-				values.buttons("colors.buttons", Navigation.class, "column", 9, (colorRows - 1) * 9), colorSettings.icons());
-		return new PlayerMenuSettings(values.bool("enabled"), values.step("chance.increase-percent"),
+				values.buttons("colors.buttons", Navigation.class, "column", 9, (colorRows - 1) * 9), colorSettings.icons(),
+				colorSettings.dialogueDisplay());
+		MenuType defaultMenu = MenuType.parse(values.string("default-menu").trim());
+		if (defaultMenu == null) {
+			throw invalid("default-menu", "chest or dialogue");
+		}
+		return new PlayerMenuSettings(values.bool("enabled"), defaultMenu, values.bool("chest.enabled"),
+				values.bool("dialogue.enabled"), values.step("chance.increase-percent"),
 				values.step("chance.decrease-percent"), main, colors);
 	}
 

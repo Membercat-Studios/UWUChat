@@ -33,3 +33,11 @@ icons:
   rainbow: FIREWORK_STAR
   sunset: ORANGE_DYE
   pastel: PINK_DYE
+
+# Display text and text color in the native dialogue. Blank or omitted fields use the default display.
+# Label text is plain. Color accepts a named color, "&d", or "#FF99CC".
+dialogue-display:
+  button: {text: "", color: ""}
+  presets:
+    pastel: {text: "Pastel Tones", color: "#E8B6FF"}
+    sunset: {text: "Sunset Glow", color: "#FFAE89"}

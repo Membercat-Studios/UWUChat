@@ -12,6 +12,7 @@ import basementhost.randomchad.model.PlayerMenuSettings.ColorView;
 import basementhost.randomchad.model.PlayerMenuSettings.Colors;
 import basementhost.randomchad.model.PlayerMenuSettings.Item;
 import basementhost.randomchad.model.PlayerMenuSettings.Main;
+import basementhost.randomchad.model.PlayerMenuSettings.MenuType;
 import basementhost.randomchad.model.PlayerMenuSettings.Navigation;
 import basementhost.randomchad.model.PlayerPreferences;
 import basementhost.randomchad.model.TimedOverride;
@@ -48,7 +49,7 @@ public final class PlayerMenuManager {
 	public void open(Player player) {
 		UwuSettings settings = plugin.getSettingsManager().snapshot().settings();
 		PlayerMenuSettings layout = settings.menu();
-		if (!layout.enabled()) {
+		if (!layout.allows(MenuType.CHEST)) {
 			player.sendMessage(language.getMessage("menu.disabled"));
 			return;
 		}
@@ -128,7 +129,7 @@ public final class PlayerMenuManager {
 
 	private void openColors(Player player, ColorView view, int requestedPage) {
 		UwuSettings settings = plugin.getSettingsManager().snapshot().settings();
-		if (!settings.menu().enabled()) {
+		if (!settings.menu().allows(MenuType.CHEST)) {
 			return;
 		}
 		Colors colors = settings.menu().colors();
@@ -192,7 +193,7 @@ public final class PlayerMenuManager {
 		}
 		// Open or close a view after the current inventory click has been processed.
 		plugin.getServer().getScheduler().runTask(plugin, () -> {
-			if (plugin.getSettingsManager().snapshot().settings().menu().enabled() && player.isOnline()
+			if (plugin.getSettingsManager().snapshot().settings().menu().allows(MenuType.CHEST) && player.isOnline()
 					&& player.getOpenInventory().getTopInventory().getHolder(false) == menu) {
 				action.accept(player);
 			}

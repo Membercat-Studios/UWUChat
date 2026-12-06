@@ -1,5 +1,12 @@
 # Apply edits with /uwuchat reload.
-enabled: true  # Close all UWUChat interfaces when false.
+enabled: true  # Enable player menus.
+default-menu: chest  # chest or dialogue. Applies to /uwuchat and /uwuchat menu.
+
+chest:
+  enabled: true
+
+dialogue:
+  enabled: true
 
 chance:
   # Percentage points per click. Use 0.01 to 100, with at most two decimal places.

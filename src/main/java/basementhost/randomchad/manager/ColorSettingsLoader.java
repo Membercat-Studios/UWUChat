@@ -1,5 +1,7 @@
 package basementhost.randomchad.manager;
 
+import basementhost.randomchad.model.PlayerMenuSettings.DialogueDisplay;
+import basementhost.randomchad.model.PlayerMenuSettings.DialogueLabel;
 import basementhost.randomchad.model.TranslationColor;
 import basementhost.randomchad.model.TranslationColor.Group;
 import basementhost.randomchad.model.TranslationColor.Paint;
@@ -29,6 +31,7 @@ final class ColorSettingsLoader {
 	private static final String LEGACY_DEFAULT_COLOR = "translation-color";
 	private static final String PRESETS = "translation-colors";
 	private static final String GROUPS = "translation-color-groups";
+	private static final String DIALOGUE_DISPLAY = "dialogue-display";
 	private static final String EXAMPLE = "sunset";
 	private static final List<String> PALETTE_KEYS = List.of(DEFAULT_COLOR, PRESETS, GROUPS);
 
@@ -72,6 +75,7 @@ final class ColorSettingsLoader {
 		if (existing != null) {
 			migrated.set("icons", null);
 			copy(existing, migrated, "icons");
+			copy(existing, migrated, DIALOGUE_DISPLAY);
 		}
 		Settings settings = settings(migrated, defaults);
 		if (create) {
@@ -172,7 +176,41 @@ final class ColorSettingsLoader {
 			}
 		}
 		return new Settings(defaultColor, Map.copyOf(options), readIcon(FILE, "fallback-icon", yaml.get("fallback-icon")),
-				Map.copyOf(icons));
+				Map.copyOf(icons), dialogueDisplay(yaml));
+	}
+
+	private static DialogueDisplay dialogueDisplay(YamlConfiguration yaml) {
+		ConfigurationSection display = section(yaml, DIALOGUE_DISPLAY);
+		String buttonPath = DIALOGUE_DISPLAY + ".button";
+		DialogueLabel button = display.contains("button")
+				? dialogueLabel(section(yaml, buttonPath), buttonPath) : DialogueLabel.DEFAULT;
+		Map<String, DialogueLabel> labels = new HashMap<>();
+		if (display.contains("presets")) {
+			String listPath = DIALOGUE_DISPLAY + ".presets";
+			ConfigurationSection entries = section(yaml, listPath);
+			for (String preset : entries.getKeys(false)) {
+				String path = listPath + "." + preset;
+				if (!ColorUtil.DEFAULT_PRESET.equals(preset)) {
+					validateId(preset, path);
+				}
+				labels.put(preset, dialogueLabel(section(yaml, path), path));
+			}
+		}
+		return new DialogueDisplay(button, labels);
+	}
+
+	private static DialogueLabel dialogueLabel(ConfigurationSection section, String path) {
+		String text = optionalLabelField(section, "text", path);
+		String color = optionalLabelField(section, "color", path);
+		return new DialogueLabel(text, color.isBlank() ? null : ColorUtil.parseTextColor(color, path + ".color"));
+	}
+
+	private static String optionalLabelField(ConfigurationSection section, String field, String path) {
+		Object value = section.get(field, "");
+		if (!(value instanceof String text) || text.codePoints().anyMatch(Character::isISOControl)) {
+			throw invalid(path + "." + field, "a single-line string");
+		}
+		return text;
 	}
 
 	private static Map<String, Paint> presets(YamlConfiguration yaml) {
@@ -247,6 +285,7 @@ final class ColorSettingsLoader {
 		return new IllegalArgumentException(FILE + ": " + path + " must be " + expected);
 	}
 
-	record Settings(Paint defaultColor, Map<String, TranslationColor> presets, Material fallbackIcon, Map<String, Material> icons) {
+	record Settings(Paint defaultColor, Map<String, TranslationColor> presets, Material fallbackIcon, Map<String, Material> icons,
+			DialogueDisplay dialogueDisplay) {
 	}
 }
