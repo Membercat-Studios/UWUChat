@@ -10,6 +10,7 @@ import basementhost.randomchad.model.PlayerMenuSettings.DialogueLabel;
 import basementhost.randomchad.model.PlayerMenuSettings.MenuType;
 import basementhost.randomchad.model.PlayerPreferences;
 import basementhost.randomchad.model.RuntimeSnapshot;
+import basementhost.randomchad.model.StorageMode;
 import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.TranslationColor;
 import basementhost.randomchad.model.UwuSettings;
@@ -94,7 +95,9 @@ public final class PlayerDialogueManager {
 		if (player.hasPermission("uwu.toggle")) {
 			buttons.add(button(session, enabled ? "menu.dialogue.turn-off" : "menu.dialogue.turn-on", target -> {
 				execute(target, "toggle", enabled ? "off" : "on");
-				open(target);
+				if (settings.storageMode() != StorageMode.MARIADB) {
+					open(target);
+				}
 			}));
 		}
 		Component colorButton = renderLabel(settings.menu().colors().dialogueDisplay().button(), language.getMessage("menu.colors"));
@@ -198,7 +201,9 @@ public final class PlayerDialogueManager {
 					: preset.equals(saved) ? "menu.color-saved" : "menu.color-select");
 			buttons.add(button(session, title, tooltip, (target, input) -> {
 				execute(target, "setcolor", preset);
-				openColors(target, view, page);
+				if (settings.storageMode() != StorageMode.MARIADB) {
+					openColors(target, view, page);
+				}
 			}));
 		}
 		if (page > 0) {

@@ -6,6 +6,17 @@ plugin:
   disabled-by-config: "<yellow>UWUChat 已停用，因为 <white>enable</white> 为 false。请修改 config.yml 后正常重启服务器，以重新启用。</yellow>"
 
 command:
+  storage-loading: "<yellow>正在读取你的共享设置，请稍后重试。</yellow>"
+  storage-failed: "<red>MariaDB 未能确认这次修改，请先核对当前设置再重试。</red>"
+  sync:
+    details: "<gray>玩家存储模式：<white>{mode}</white> | UUID：<white>{uuid}</white></gray>"
+    group: "<gray>MariaDB 服务器组：<white>{group}</white></gray>"
+    local: "<yellow>本服使用本地玩家存储。若要跨服刷新，请将 storage.mode 设为 mariadb 后重启服务器。</yellow>"
+    busy: "<yellow>刷新正在进行或刚请求过，请稍后再试。</yellow>"
+    loaded: "<green>已从 MariaDB 刷新你的玩家资料。</green>"
+    no-row: "<yellow>MariaDB 连接正常。此 UUID 在该组没有已保存的档案，将使用服务器默认设置。</yellow>"
+    failed-unloaded: "<red>MariaDB 刷新失败，你的共享档案尚未加载。</red>"
+    failed-cached: "<red>MariaDB 刷新失败，继续使用上一次成功加载的资料。</red>"
   info:
     header: "<gold><bold>{name}</bold></gold>"
     version: "<gray>版本：<white>{version}</white></gray>"
@@ -15,13 +26,14 @@ command:
     help: "<gray>指令：<white>/{label} status</white>、<white>/{label} toggle [on|off]</white>、<white>/{label} setchance [玩家] 0–1</white>、<white>/{label} reload</white></gray>"
   no-permission: "<red>你没有使用此指令的权限。</red>"
   player-only: "<red>只有玩家可以查看或修改自己的设置。</red>"
-  usage: "<yellow>用法：/uwuchat [menu|help|status|toggle|setchance|setcolor|reload]</yellow>"
+  usage: "<yellow>用法：/uwuchat [menu|help|status|sync|toggle|setchance|setcolor|reload]</yellow>"
   menu-usage: "<yellow>用法：/{label} menu [chest|dialogue]</yellow>"
   help:
     title: "<gradient:#FF9CCF:#FFC78C:#9FE4FF><bold>UWUChat 指令帮助</bold></gradient>"
     menu: "<#7FE8D6>/{label} menu</#7FE8D6> <gray>打开个人聊天设置面板。</gray>"
     menu-types: "<#7FE8D6>/{label} menu [界面类型]</#7FE8D6> <gray>可用类型：{types}。</gray>"
     status: "<#ABC9FF>/{label} status</#ABC9FF> <gray>查看当前触发概率和生效中的覆盖。</gray>"
+    sync: "<#9CE5FF>/{label} sync</#9CE5FF> <gray>核对存储模式和 UUID，立即刷新自己的 MariaDB 档案。</gray>"
     toggle: "<#FFACC9>/{label} toggle off</#FFACC9> <gray>关闭个人转换，使用 on 重新开启。</gray>"
     chance: "<#FFD787>/{label} setchance 0.3</#FFD787> <gray>权限允许时，将个人触发概率保存为 30%。</gray>"
     color: "<gradient:#FF8FB1:#C9A7FF>/{label} setcolor rainbow</gradient> <gray>选择颜色或预设组。省略颜色可查看可选项。</gray>"
@@ -70,6 +82,20 @@ command:
     timed-success: "<green>已为 {player} 设置限时转换颜色 {color}，持续 {duration}。</green>"
     timed-overwritten: "<yellow>管理员已为你设置限时转换颜色 {color}，持续 {duration}。</yellow>"
     timed-status: "<gray>限时颜色到期时间：<white>{expires}</white>（UTC）。</gray>"
+
+config-sync:
+  usage: "<yellow>使用 /uwuchat config status、/uwuchat config publish 或 /uwuchat config rollback [版本]。</yellow>"
+  disabled: "<yellow>本服的配置同步已关闭。</yellow>"
+  busy: "<yellow>已有配置操作正在运行。</yellow>"
+  not-leader: "<red>只有本组当前的基准服可以发布配置。</red>"
+  failed: "<red>配置操作失败，请查看服务器日志。</red>"
+  missing: "<red>本组找不到配置版本 {version}。</red>"
+  published: "<green>已发布共享配置版本 {version}。</green>"
+  status: "<gray>服务器组 {group} | {role} | 优先级 {priority} | 已应用 {applied} | 数据库 {latest}</gray>"
+  role:
+    leader: "基准服"
+    follower: "跟随服"
+    offline: "数据库不可用"
 
 menu:
   title: "<dark_gray>UWUChat 聊天设置</dark_gray>"

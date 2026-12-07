@@ -35,6 +35,10 @@ final class TranslationColorCommand {
 		}
 		UwuSettings settings = plugin.getSettingsManager().snapshot().settings();
 		if (args.length == 1) {
+			if (!plugin.getPlayerStateManager().ready(player.getUniqueId())) {
+				player.sendMessage(language.getMessage("command.storage-loading"));
+				return;
+			}
 			PlayerPreferences preferences = plugin.getPlayerStateManager().preferences(player.getUniqueId());
 			long nowMillis = System.currentTimeMillis();
 			String active = plugin.getPlayerAccessManager().activeColor(player, settings, preferences, nowMillis);
@@ -54,16 +58,16 @@ final class TranslationColorCommand {
 		}
 		String preset = args[1].toLowerCase(Locale.ROOT);
 		if (preset.equals(ColorUtil.DEFAULT_PRESET)) {
-			plugin.getPlayerStateManager().setColor(player.getUniqueId(), null);
-			player.sendMessage(language.getMessage("command.setcolor.reset"));
+			plugin.getPlayerStateManager().update(player.getUniqueId(), current -> current.withColor(null), sender,
+					updated -> player.sendMessage(language.getMessage("command.setcolor.reset")));
 		} else if (!settings.hasColorPreset(preset)) {
 			player.sendMessage(language.getMessage("command.setcolor.unknown", Map.of("color", preset)));
 			showOptions(player, language, settings);
 		} else if (!plugin.getPlayerAccessManager().canChooseColor(player, preset)) {
 			player.sendMessage(language.getMessage("command.setcolor.locked", Map.of("color", preset)));
 		} else {
-			plugin.getPlayerStateManager().setColor(player.getUniqueId(), new ColorSelection(preset, false));
-			player.sendMessage(language.getMessage("command.setcolor.saved", Map.of("color", preset)));
+			plugin.getPlayerStateManager().update(player.getUniqueId(), current -> current.withColor(new ColorSelection(preset, false)),
+					sender, updated -> player.sendMessage(language.getMessage("command.setcolor.saved", Map.of("color", preset))));
 		}
 	}
 
@@ -96,19 +100,21 @@ final class TranslationColorCommand {
 			if (expiresAt == 0) {
 				return;
 			}
-			plugin.getPlayerStateManager().setTimedColor(target.getUniqueId(), preset, expiresAt);
 			Map<String, String> placeholders = Map.of("player", targetName, "color", preset, "duration", args[3]);
-			sender.sendMessage(language.getMessage("command.setcolor.timed-success", placeholders));
-			if (online != null && online != sender) {
-				online.sendMessage(language.getMessage("command.setcolor.timed-overwritten", placeholders));
-			}
+			plugin.getPlayerStateManager().update(target.getUniqueId(), current -> current.withTimedColor(new TimedOverride<>(preset, expiresAt)),
+					sender, updated -> notify(sender, online, "command.setcolor.timed-success", "command.setcolor.timed-overwritten", placeholders));
 			return;
 		}
-		plugin.getPlayerStateManager().setColor(target.getUniqueId(), reset ? null : new ColorSelection(preset, true));
-		sender.sendMessage(language.getMessage("command.setcolor.overwrite-success",
-				Map.of("player", targetName, "color", preset)));
-		if (online != null && online != sender) {
-			online.sendMessage(language.getMessage("command.setcolor.overwritten", Map.of("color", preset)));
+		Map<String, String> placeholders = Map.of("player", targetName, "color", preset);
+		plugin.getPlayerStateManager().update(target.getUniqueId(), current -> current.withColor(reset ? null : new ColorSelection(preset, true)),
+				sender, updated -> notify(sender, online, "command.setcolor.overwrite-success", "command.setcolor.overwritten", placeholders));
+	}
+
+	private void notify(CommandSender sender, Player online, String sent, String received, Map<String, String> placeholders) {
+		LanguageManager language = plugin.getLanguageManager();
+		sender.sendMessage(language.getMessage(sent, placeholders));
+		if (online != null && online != sender && online.isOnline()) {
+			online.sendMessage(language.getMessage(received, placeholders));
 		}
 	}
 

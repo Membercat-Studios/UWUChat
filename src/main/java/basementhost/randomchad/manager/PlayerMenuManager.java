@@ -15,6 +15,7 @@ import basementhost.randomchad.model.PlayerMenuSettings.Main;
 import basementhost.randomchad.model.PlayerMenuSettings.MenuType;
 import basementhost.randomchad.model.PlayerMenuSettings.Navigation;
 import basementhost.randomchad.model.PlayerPreferences;
+import basementhost.randomchad.model.StorageMode;
 import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.TranslationColor;
 import basementhost.randomchad.model.UwuSettings;
@@ -167,7 +168,11 @@ public final class PlayerMenuManager {
 			boolean glint = colors.highlightActive() && preset.equals(activePreset);
 			menu.setItem(slot, item(colors.iconFor(preset), title, lore, glint), selectable ? target -> {
 				command.execute(target, "uwuchat", new String[]{"setcolor", preset});
-				openColors(target, view, page);
+				if (plugin.getPlayerStateManager().mode() == StorageMode.MARIADB) {
+					target.closeInventory();
+				} else {
+					openColors(target, view, page);
+				}
 			} : null);
 		}
 		if (page > 0) {
@@ -210,7 +215,11 @@ public final class PlayerMenuManager {
 
 	private void update(Player player, String... args) {
 		command.execute(player, "uwuchat", args);
-		open(player);
+		if (plugin.getPlayerStateManager().mode() == StorageMode.MARIADB) {
+			player.closeInventory();
+		} else {
+			open(player);
+		}
 	}
 
 	private static Map<String, String> chanceText(int basisPoints) {

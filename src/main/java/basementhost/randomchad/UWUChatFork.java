@@ -5,6 +5,7 @@ import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.listener.ChatListener;
 import basementhost.randomchad.listener.PlayerMenuListener;
 import basementhost.randomchad.listener.PlayerSessionListener;
+import basementhost.randomchad.manager.ConfigSyncManager;
 import basementhost.randomchad.manager.PlayerAccessManager;
 import basementhost.randomchad.manager.PlayerDialogueManager;
 import basementhost.randomchad.manager.PlayerMenuManager;
@@ -23,6 +24,7 @@ import java.util.logging.Level;
 
 public final class UWUChatFork extends JavaPlugin {
 	private SettingsManager settingsManager;
+	private ConfigSyncManager configSync;
 	private LanguageManager languageManager;
 	private PlayerStateManager playerStateManager;
 	private PlayerAccessManager playerAccessManager;
@@ -41,6 +43,11 @@ public final class UWUChatFork extends JavaPlugin {
 			if (!reloadPluginSettings()) {
 				return;
 			}
+			RuntimeSnapshot local = settingsManager.snapshot();
+			if (local.settings().mariaDb() != null && local.settings().mariaDb().syncEnabled()) {
+				configSync = new ConfigSyncManager(this, local);
+				applySettings(configSync.restore());
+			}
 			playerStateManager = new PlayerStateManager(this, settingsManager.snapshot().settings());
 			playerAccessManager = new PlayerAccessManager(this);
 			rewardManager = new RewardManager(this);
@@ -48,7 +55,13 @@ public final class UWUChatFork extends JavaPlugin {
 			registerCommands();
 			getServer().getPluginManager().registerEvents(chatListener, this);
 			getServer().getPluginManager().registerEvents(new PlayerMenuListener(playerMenuManager), this);
-			getServer().getPluginManager().registerEvents(new PlayerSessionListener(playerAccessManager, playerDialogueManager), this);
+			getServer().getPluginManager().registerEvents(new PlayerSessionListener(playerAccessManager, playerDialogueManager, playerStateManager), this);
+			if (local.settings().mariaDb() != null) {
+				getServer().getOnlinePlayers().forEach(player -> playerStateManager.join(player.getUniqueId()));
+			}
+			if (configSync != null) {
+				configSync.start();
+			}
 			getLogger().info("Player preferences use " + playerStateManager.mode().fileName() + ".");
 			getComponentLogger().info(languageManager.getMessage("plugin.enabled"));
 			// link with other "Chad" series plugin (more to come)
@@ -64,6 +77,9 @@ public final class UWUChatFork extends JavaPlugin {
 
 	@Override
 	public void onDisable() {
+		if (configSync != null) {
+			configSync.close();
+		}
 		if (playerMenuManager != null) {
 			playerMenuManager.closeOpenMenus();
 		}
@@ -101,9 +117,15 @@ public final class UWUChatFork extends JavaPlugin {
 
 	public boolean reloadPluginSettings() throws IOException, InvalidConfigurationException {
 		RuntimeSnapshot prepared = settingsManager.prepare(languageManager);
-		if (playerStateManager != null && prepared.settings().storageMode() != playerStateManager.mode()) {
-			throw new IllegalArgumentException("Changing storage.mode requires a full server restart.");
+		RuntimeSnapshot current = settingsManager.snapshot();
+		if (current != null && (prepared.settings().storageMode() != current.settings().storageMode()
+				|| !Objects.equals(prepared.settings().mariaDb(), current.settings().mariaDb()))) {
+			throw new IllegalArgumentException("Changing storage mode, MariaDB connection or config-sync settings requires a restart.");
 		}
+		return applySettings(configSync == null ? prepared : configSync.reloadLocal(prepared));
+	}
+
+	public boolean applySettings(RuntimeSnapshot prepared) {
 		settingsManager.publish(prepared);
 		if (playerDialogueManager != null) {
 			playerDialogueManager.invalidateAll();
@@ -127,6 +149,10 @@ public final class UWUChatFork extends JavaPlugin {
 
 	public SettingsManager getSettingsManager() {
 		return settingsManager;
+	}
+
+	public ConfigSyncManager getConfigSync() {
+		return configSync;
 	}
 
 	public LanguageManager getLanguageManager() {

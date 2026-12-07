@@ -198,7 +198,7 @@ final class TransformationSettingsLoader {
 		}
 	}
 
-	private static TransformationSettings read(YamlConfiguration yaml) {
+	static TransformationSettings read(YamlConfiguration yaml) {
 		for (String path : List.of("punctuation", "rules", "rules.ja", "rules.zh-hant", "rules.zh-hans", "rules.en")) {
 			if (!yaml.isConfigurationSection(path)) {
 				throw invalid(path, "a configuration section");

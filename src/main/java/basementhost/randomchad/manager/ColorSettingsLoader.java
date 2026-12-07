@@ -162,9 +162,7 @@ final class ColorSettingsLoader {
 			throw invalid("config-version", "the supported version 1");
 		}
 		Paint defaultColor = ColorUtil.parse(yaml.get(DEFAULT_COLOR), DEFAULT_COLOR);
-		Map<String, Paint> paints = presets(yaml);
-		Map<String, TranslationColor> options = new HashMap<>(paints);
-		options.putAll(groups(yaml, paints));
+		Map<String, TranslationColor> options = sharedPresets(yaml);
 		Map<String, Material> icons = new HashMap<>();
 		if (yaml.contains("icons", true)) {
 			ConfigurationSection section = section(yaml, "icons");
@@ -211,6 +209,13 @@ final class ColorSettingsLoader {
 			throw invalid(path + "." + field, "a single-line string");
 		}
 		return text;
+	}
+
+	static Map<String, TranslationColor> sharedPresets(YamlConfiguration yaml) {
+		Map<String, Paint> paints = presets(yaml);
+		Map<String, TranslationColor> options = new HashMap<>(paints);
+		options.putAll(groups(yaml, paints));
+		return options;
 	}
 
 	private static Map<String, Paint> presets(YamlConfiguration yaml) {

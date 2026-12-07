@@ -6,6 +6,17 @@ plugin:
   disabled-by-config: "<yellow>UWUChat is disabled because <white>enable</white> is false. Edit config.yml and restart the server to enable it again.</yellow>"
 
 command:
+  storage-loading: "<yellow>Your shared preferences are loading. Try again shortly.</yellow>"
+  storage-failed: "<red>MariaDB could not confirm the change. Check your current settings before trying again.</red>"
+  sync:
+    details: "<gray>Player storage: <white>{mode}</white> | UUID: <white>{uuid}</white></gray>"
+    group: "<gray>MariaDB group: <white>{group}</white></gray>"
+    local: "<yellow>This server uses local player storage. Cross-server refresh requires storage.mode: mariadb and a restart.</yellow>"
+    busy: "<yellow>A refresh is already running or was requested recently. Try again shortly.</yellow>"
+    loaded: "<green>Your player preferences were refreshed from MariaDB.</green>"
+    no-row: "<yellow>MariaDB is reachable. This UUID has no saved profile in the group, so server defaults apply.</yellow>"
+    failed-unloaded: "<red>MariaDB refresh failed. Your shared profile has yet to load.</red>"
+    failed-cached: "<red>MariaDB refresh failed. Your last loaded preferences are still active.</red>"
   info:
     header: "<gold><bold>{name}</bold></gold>"
     version: "<gray>Version: <white>{version}</white></gray>"
@@ -15,13 +26,14 @@ command:
     help: "<gray>Commands: <white>/{label} status</white>, <white>/{label} toggle [on|off]</white>, <white>/{label} setchance [player] 0–1</white>, <white>/{label} reload</white></gray>"
   no-permission: "<red>You do not have permission to use this command.</red>"
   player-only: "<red>Only players can view or change their own settings.</red>"
-  usage: "<yellow>Usage: /uwuchat [menu|help|status|toggle|setchance|setcolor|reload]</yellow>"
+  usage: "<yellow>Usage: /uwuchat [menu|help|status|sync|toggle|setchance|setcolor|reload]</yellow>"
   menu-usage: "<yellow>Usage: /{label} menu [chest|dialogue]</yellow>"
   help:
     title: "<gradient:#FF9CCF:#FFC78C:#9FE4FF><bold>UWUChat help</bold></gradient>"
     menu: "<#7FE8D6>/{label} menu</#7FE8D6> <gray>Open your chat settings panel.</gray>"
     menu-types: "<#7FE8D6>/{label} menu [type]</#7FE8D6> <gray>Available menu types: {types}.</gray>"
     status: "<#ABC9FF>/{label} status</#ABC9FF> <gray>Check your current chance and active overrides.</gray>"
+    sync: "<#9CE5FF>/{label} sync</#9CE5FF> <gray>Check your storage mode and UUID, and refresh your MariaDB profile.</gray>"
     toggle: "<#FFACC9>/{label} toggle off</#FFACC9> <gray>Turn off transformations. Use on to enable them.</gray>"
     chance: "<#FFD787>/{label} setchance 0.3</#FFD787> <gray>Save a 30% chance if your permissions allow it.</gray>"
     color: "<gradient:#FF8FB1:#C9A7FF>/{label} setcolor rainbow</gradient> <gray>Pick a color or group. Omit the choice to list available presets.</gray>"
@@ -70,6 +82,20 @@ command:
     timed-success: "<green>Set {player}'s temporary translation color to {color} for {duration}.</green>"
     timed-overwritten: "<yellow>An administrator set your temporary translation color to {color} for {duration}.</yellow>"
     timed-status: "<gray>Temporary color override expires at <white>{expires}</white> (UTC).</gray>"
+
+config-sync:
+  usage: "<yellow>Use /uwuchat config status, /uwuchat config publish, or /uwuchat config rollback [version].</yellow>"
+  disabled: "<yellow>Configuration sync is disabled on this server.</yellow>"
+  busy: "<yellow>A configuration operation is already running.</yellow>"
+  not-leader: "<red>Only the current leader of this group can publish.</red>"
+  failed: "<red>The configuration operation failed. Check the server log.</red>"
+  missing: "<red>Configuration version {version} was not found in this group.</red>"
+  published: "<green>Published shared configuration version {version}.</green>"
+  status: "<gray>Group {group} | {role} | priority {priority} | applied {applied} | database {latest}</gray>"
+  role:
+    leader: "leader"
+    follower: "follower"
+    offline: "database unavailable"
 
 menu:
   title: "<dark_gray>UWUChat Settings</dark_gray>"

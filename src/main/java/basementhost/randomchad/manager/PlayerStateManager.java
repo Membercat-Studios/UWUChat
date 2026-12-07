@@ -1,16 +1,15 @@
 package basementhost.randomchad.manager;
 
 import basementhost.randomchad.UWUChatFork;
-import basementhost.randomchad.model.ChanceSetting;
-import basementhost.randomchad.model.ColorSelection;
 import basementhost.randomchad.model.PlayerPreferences;
 import basementhost.randomchad.model.StorageMode;
-import basementhost.randomchad.model.TimedOverride;
 import basementhost.randomchad.model.UwuSettings;
 import basementhost.randomchad.service.PlayerDataStore;
 import basementhost.randomchad.service.SqlitePlayerDataStore;
 import basementhost.randomchad.service.YamlPlayerDataStore;
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -23,12 +22,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 public final class PlayerStateManager implements AutoCloseable {
 	private final UWUChatFork plugin;
 	private final StorageMode mode;
 	private final PlayerDataStore store;
+	private final RemotePlayerState remote;
 	private final Map<UUID, PlayerPreferences> preferences;
 	private final ExecutorService writer;
 	private BukkitTask saveTask;
@@ -50,9 +51,11 @@ public final class PlayerStateManager implements AutoCloseable {
 			case YAML -> yaml;
 			case SQLITE -> new SqlitePlayerDataStore(directory.resolve(mode.fileName()),
 					settings.migrateYaml() ? yaml : null);
+			case MARIADB -> null;
 		};
-		preferences = new ConcurrentHashMap<>(store.load());
-		writer = Executors.newSingleThreadExecutor(task -> {
+		remote = mode == StorageMode.MARIADB ? new RemotePlayerState(plugin, settings.mariaDb()) : null;
+		preferences = store == null ? Map.of() : new ConcurrentHashMap<>(store.load());
+		writer = store == null ? null : Executors.newSingleThreadExecutor(task -> {
 			Thread thread = new Thread(task, "UWUChat-player-save");
 			thread.setDaemon(true);
 			return thread;
@@ -64,38 +67,44 @@ public final class PlayerStateManager implements AutoCloseable {
 	}
 
 	public PlayerPreferences preferences(UUID playerId) {
-		return preferences.getOrDefault(playerId, PlayerPreferences.EMPTY);
+		return remote == null ? preferences.getOrDefault(playerId, PlayerPreferences.EMPTY) : remote.preferences(playerId);
 	}
 
 	public boolean isEnabled(UUID playerId, boolean defaultEnabled) {
 		return preferences(playerId).isEnabled(defaultEnabled);
 	}
 
-	// Preference changes run on the server thread.
-	public void setEnabled(UUID playerId, boolean enabled) {
-		update(playerId, current -> current.withEnabled(enabled));
+	public boolean ready(UUID playerId) {
+		return remote == null || remote.ready(playerId);
 	}
 
-	public void setChance(UUID playerId, ChanceSetting chance) {
-		update(playerId, current -> current.withChance(chance));
+	public void join(UUID playerId) {
+		if (remote != null) {
+			remote.join(playerId);
+		}
 	}
 
-	public void setColor(UUID playerId, ColorSelection selection) {
-		update(playerId, current -> current.withColor(selection));
+	public void leave(UUID playerId) {
+		if (remote != null) {
+			remote.leave(playerId);
+		}
 	}
 
-	public void setTimedChance(UUID playerId, ChanceSetting chance, long expiresAtMillis) {
-		update(playerId, current -> current.withTimedChance(new TimedOverride<>(chance, expiresAtMillis)));
+	public void sync(Player player) {
+		if (remote != null) {
+			remote.sync(player);
+		}
 	}
 
-	public void setTimedColor(UUID playerId, String preset, long expiresAtMillis) {
-		update(playerId, current -> current.withTimedColor(new TimedOverride<>(preset, expiresAtMillis)));
-	}
-
-	private void update(UUID playerId, UnaryOperator<PlayerPreferences> change) {
+	public void update(UUID playerId, UnaryOperator<PlayerPreferences> change, CommandSender sender, Consumer<PlayerPreferences> saved) {
+		if (remote != null) {
+			remote.update(playerId, change, sender, saved);
+			return;
+		}
 		PlayerPreferences previous = preferences(playerId);
 		PlayerPreferences updated = change.apply(previous.withoutExpiredOverrides(System.currentTimeMillis()));
 		if (updated.equals(previous)) {
+			saved.accept(updated);
 			return;
 		}
 		if (updated.equals(PlayerPreferences.EMPTY)) {
@@ -105,9 +114,13 @@ public final class PlayerStateManager implements AutoCloseable {
 		}
 		revision++;
 		saveIfNeeded();
+		saved.accept(updated);
 	}
 
 	public void setPersistenceEnabled(boolean enabled) {
+		if (remote != null) {
+			return;
+		}
 		persistenceEnabled = enabled;
 		if (!enabled && saveTask != null) {
 			saveTask.cancel();
@@ -164,6 +177,10 @@ public final class PlayerStateManager implements AutoCloseable {
 
 	@Override
 	public void close() {
+		if (remote != null) {
+			remote.close();
+			return;
+		}
 		closing = true;
 		if (saveTask != null) {
 			saveTask.cancel();

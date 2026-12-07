@@ -1,4 +1,6 @@
 name: UWUChat
+libraries:
+  - org.mariadb.jdbc:mariadb-java-client:3.5.10
 version: '${version}'
 main: basementhost.randomchad.UWUChatFork
 api-version: '26.1.2'
@@ -9,7 +11,7 @@ contributors: [lesxmore]
 commands:
   uwuchat:
     description: Open the player panel, show help, or manage UWUChat preferences.
-    usage: /uwuchat [menu|help|status|toggle|setchance|setcolor|reload]
+    usage: /uwuchat [menu|help|status|sync|toggle|setchance|setcolor|reload]
     aliases: [uwuc]
   uwuchattoggle:
     description: Toggle transformations of your own messages.
@@ -41,7 +43,7 @@ permissions:
     description: Allows reloading the plugin.
     default: op
   uwu.toggle:
-    description: Allows viewing personal status and changing personal participation.
+    description: Allows viewing personal status, refreshing shared preferences and changing personal participation.
     default: true
   uwu.bypass:
     description: Prevents transformations of your messages.
