@@ -29,8 +29,27 @@ player-settings:
   persist: true  # Save preference changes to the selected storage file.
 
 storage:
-  mode: sqlite  # yaml (players.yml) or sqlite (data.db). Restart to switch.
+  mode: sqlite  # yaml, sqlite, or mariadb. Restart to switch.
   migrate-yaml: true  # Import players.yml when initializing SQLite. Keep the source file.
+
+# Local connection details. Used only in MariaDB storage mode. Restart after editing.
+mysql_settings:
+  host: "127.0.0.1"
+  port: 3306
+  database: "uwuchat"
+  user: "uwuchat"
+  password: ""
+  ssl-mode: disable  # Use verify-full with a trusted server certificate when connecting remotely.
+
+# Use identical group names to share preferences and style settings. Restart after editing.
+# Auto joins the election. The online server with highest "priority" will be the sources for sync. Follower only reads.
+# /uwuchat config publish publishes the leader's local style files. The first leader seeds an empty group.
+config-sync:
+  enabled: true  # Controls configuration sync in MariaDB mode. Player storage is separate.
+  group: "default"
+  role: auto  # auto or follower
+  priority: 0
+  check-interval-seconds: 5
 
 # Configure the player control panel in gui.yml.
 

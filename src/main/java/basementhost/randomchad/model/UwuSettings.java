@@ -17,6 +17,7 @@ public record UwuSettings(
 		boolean persistPlayers,
 		StorageMode storageMode,
 		boolean migrateYaml,
+		MariaDbSettings mariaDb,
 		boolean rewardsEnabled,
 		int rewardCooldownSeconds,
 		List<String> commands,
@@ -31,6 +32,12 @@ public record UwuSettings(
 
 	public boolean hasColorPreset(String preset) {
 		return preset != null && translationColors.containsKey(preset);
+	}
+
+	public UwuSettings withShared(int high, int medium, int low, TranslationOptions options, TranslationColor.Paint defaultColor,
+			Map<String, TranslationColor> colors, boolean defaultEnabled, TransformationSettings rules) {
+		return new UwuSettings(enabled, language, high, medium, low, options, defaultColor, colors, defaultEnabled, persistPlayers,
+				storageMode, migrateYaml, mariaDb, rewardsEnabled, rewardCooldownSeconds, commands, debug, menu, rules);
 	}
 
 	public TranslationColor colorFor(String preset) {

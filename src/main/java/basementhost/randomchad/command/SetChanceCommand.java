@@ -4,6 +4,7 @@ import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.lang.LanguageManager;
 import basementhost.randomchad.model.ChanceRange;
 import basementhost.randomchad.model.ChanceSetting;
+import basementhost.randomchad.model.TimedOverride;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -51,9 +52,9 @@ final class SetChanceCommand {
 			sender.sendMessage(language.getMessage("command.setchance.outside-range", Map.of("ranges", allowed)));
 			return;
 		}
-		plugin.getPlayerStateManager().setChance(player.getUniqueId(), requested);
-		sender.sendMessage(language.getMessage("command.setchance.saved",
-				Map.of("chance", ChanceSetting.percentText(requested.basisPoints()))));
+		plugin.getPlayerStateManager().update(player.getUniqueId(), current -> current.withChance(requested), sender,
+				updated -> sender.sendMessage(language.getMessage("command.setchance.saved",
+						Map.of("chance", ChanceSetting.percentText(requested.basisPoints())))));
 	}
 
 	private void overwrite(CommandSender sender, String[] args) {
@@ -83,20 +84,21 @@ final class SetChanceCommand {
 			if (expiresAt == 0) {
 				return;
 			}
-			plugin.getPlayerStateManager().setTimedChance(target.getUniqueId(), requested, expiresAt);
 			Map<String, String> placeholders = Map.of("player", targetName, "chance", chance, "duration", args[3]);
-			sender.sendMessage(language.getMessage("command.setchance.timed-success", placeholders));
-			if (online != null && online != sender) {
-				online.sendMessage(language.getMessage("command.setchance.timed-overwritten", placeholders));
-			}
+			plugin.getPlayerStateManager().update(target.getUniqueId(), current -> current.withTimedChance(new TimedOverride<>(requested, expiresAt)),
+					sender, updated -> notify(sender, online, "command.setchance.timed-success", "command.setchance.timed-overwritten", placeholders));
 			return;
 		}
-		plugin.getPlayerStateManager().setChance(target.getUniqueId(), requested);
-		Map<String, String> placeholders = Map.of("player", targetName,
-				"chance", chance);
-		sender.sendMessage(language.getMessage("command.setchance.overwrite-success", placeholders));
-		if (online != null && online != sender) {
-			online.sendMessage(language.getMessage("command.setchance.overwritten", placeholders));
+		Map<String, String> placeholders = Map.of("player", targetName, "chance", chance);
+		plugin.getPlayerStateManager().update(target.getUniqueId(), current -> current.withChance(requested), sender,
+				updated -> notify(sender, online, "command.setchance.overwrite-success", "command.setchance.overwritten", placeholders));
+	}
+
+	private void notify(CommandSender sender, Player online, String sent, String received, Map<String, String> placeholders) {
+		LanguageManager language = plugin.getLanguageManager();
+		sender.sendMessage(language.getMessage(sent, placeholders));
+		if (online != null && online != sender && online.isOnline()) {
+			online.sendMessage(language.getMessage(received, placeholders));
 		}
 	}
 

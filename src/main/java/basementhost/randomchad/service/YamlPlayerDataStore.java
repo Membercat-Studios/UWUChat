@@ -32,9 +32,13 @@ public final class YamlPlayerDataStore implements PlayerDataStore {
 		if (Files.notExists(file)) {
 			return Map.of();
 		}
+		return decode(Files.readString(file));
+	}
+
+	static Map<UUID, PlayerPreferences> decode(String source) throws InvalidConfigurationException {
 		YamlConfiguration yaml = new YamlConfiguration();
 		try {
-			yaml.loadFromString(Files.readString(file));
+			yaml.loadFromString(source);
 		} catch (InvalidConfigurationException exception) {
 			throw new InvalidConfigurationException("players.yml: " + exception.getMessage(), exception);
 		}
@@ -114,6 +118,10 @@ public final class YamlPlayerDataStore implements PlayerDataStore {
 
 	@Override
 	public void save(Map<UUID, PlayerPreferences> snapshot) throws IOException {
+		AtomicFileUtil.writeUtf8(file, encode(snapshot));
+	}
+
+	static String encode(Map<UUID, PlayerPreferences> snapshot) {
 		YamlConfiguration yaml = new YamlConfiguration();
 		yaml.set("data-version", DATA_VERSION);
 		ConfigurationSection players = yaml.createSection("players");
@@ -145,7 +153,7 @@ public final class YamlPlayerDataStore implements PlayerDataStore {
 				yaml.set("timed-colors." + id + ".expires-at-ms", timedColor.expiresAtMillis());
 			}
 		});
-		AtomicFileUtil.writeUtf8(file, yaml.saveToString());
+		return yaml.saveToString();
 	}
 
 	private static long readExpiration(ConfigurationSection section, String key) {

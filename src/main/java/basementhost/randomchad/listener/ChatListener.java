@@ -40,6 +40,9 @@ public final class ChatListener implements Listener {
 		RuntimeSnapshot runtime = plugin.getSettingsManager().snapshot();
 		UwuSettings settings = runtime.settings();
 		UUID playerId = event.getPlayer().getUniqueId();
+		if (!plugin.getPlayerStateManager().ready(playerId)) {
+			return;
+		}
 		PlayerPreferences preferences = plugin.getPlayerStateManager().preferences(playerId);
 		if (!settings.enabled() || !settings.translation().enabled()
 				|| !preferences.isEnabled(settings.defaultPlayerEnabled())) {

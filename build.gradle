@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'basementhost.randomchad'
-version = '0.3.2'
+version = '0.4.0'
 
 repositories {
     mavenCentral()
@@ -15,6 +15,7 @@ repositories {
 
 dependencies {
     compileOnly "io.papermc.paper:paper-api:${providers.gradleProperty('paperApiVersion').getOrElse('26.3.build.+')}"
+    compileOnly 'org.mariadb.jdbc:mariadb-java-client:3.5.10'
 }
 
 java {

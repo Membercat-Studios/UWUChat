@@ -4,7 +4,8 @@ import java.util.Locale;
 
 public enum StorageMode {
 	YAML("players.yml"),
-	SQLITE("data.db");
+	SQLITE("data.db"),
+	MARIADB("MariaDB");
 
 	private final String fileName;
 
@@ -20,7 +21,8 @@ public enum StorageMode {
 		return switch (value.trim().toLowerCase(Locale.ROOT)) {
 			case "yaml" -> YAML;
 			case "sqlite" -> SQLITE;
-			default -> throw new IllegalArgumentException("config.yml: storage.mode must be yaml or sqlite.");
+			case "mariadb" -> MARIADB;
+			default -> throw new IllegalArgumentException("config.yml: storage.mode must be yaml, sqlite or mariadb.");
 		};
 	}
 }

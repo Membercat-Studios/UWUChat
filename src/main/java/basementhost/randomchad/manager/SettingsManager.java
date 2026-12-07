@@ -2,10 +2,12 @@ package basementhost.randomchad.manager;
 
 import basementhost.randomchad.UWUChatFork;
 import basementhost.randomchad.lang.LanguageManager;
+import basementhost.randomchad.model.MariaDbSettings;
 import basementhost.randomchad.model.RuntimeSnapshot;
 import basementhost.randomchad.model.StorageMode;
 import basementhost.randomchad.model.UwuSettings;
 import basementhost.randomchad.model.UwuSettings.TranslationOptions;
+import basementhost.randomchad.util.ColorUtil;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -16,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public final class SettingsManager {
@@ -36,7 +39,7 @@ public final class SettingsManager {
 		} catch (InvalidConfigurationException exception) {
 			throw new InvalidConfigurationException("config.yml: " + exception.getMessage(), exception);
 		}
-		for (String section : List.of("translation", "player-settings", "storage", "rewards")) {
+		for (String section : List.of("translation", "player-settings", "storage", "rewards", "mysql_settings", "config-sync")) {
 			if (yaml.contains(section) && !yaml.isConfigurationSection(section)) {
 				throw invalid(section, "a configuration section");
 			}
@@ -54,17 +57,21 @@ public final class SettingsManager {
 			commands.add(command);
 		}
 		ColorSettingsLoader.Settings colors = ColorSettingsLoader.load(dataFolder, bundled("colors.yml"), yaml);
+		StorageMode storage = StorageMode.parse(values.string("storage.mode"));
+		MariaDbSettings mariaDb = storage == StorageMode.MARIADB ? mariaDb(values) : null;
+		boolean persist = values.bool("player-settings.persist");
+		if (mariaDb != null && !persist) {
+			throw invalid("player-settings.persist", "true in MariaDB storage mode");
+		}
 		UwuSettings settings = new UwuSettings(
 				values.bool("enable"), values.string("lang").trim(),
 				values.integer("high-translation-chance", 0, 100),
 				values.integer("medium-translation-chance", 0, 100),
 				values.integer("low-translation-chance", 0, 100),
-				new TranslationOptions(values.bool("translation.enabled"),
-						values.bool("translation.insert-uwu-before-punctuation"), values.bool("translation.suffix-enabled"),
-						values.bool("translation.protect-urls"), values.bool("translation.protect-emails")),
+				translation(values),
 				colors.defaultColor(), colors.presets(),
-				values.bool("player-settings.default-enabled"), values.bool("player-settings.persist"),
-				StorageMode.parse(values.string("storage.mode")), values.bool("storage.migrate-yaml"),
+				values.bool("player-settings.default-enabled"), persist,
+				storage, values.bool("storage.migrate-yaml"), mariaDb,
 				values.bool("rewards.enabled"), values.integer("rewards.cooldown-seconds", 0, Integer.MAX_VALUE),
 				commands, values.bool("debug"),
 				GuiSettingsLoader.load(dataFolder, bundled("gui.yml"), yaml, languages, colors),
@@ -75,7 +82,65 @@ public final class SettingsManager {
 		if (yaml.contains("brewery-hook")) {
 			plugin.getLogger().warning("brewery-hook is obsolete and ignored; Brewery integration is not included.");
 		}
-		return new RuntimeSnapshot(settings, language, current == null ? 1 : current.revision() + 1);
+		String draft = null;
+		if (mariaDb != null && mariaDb.syncEnabled()) {
+			yaml.setDefaults(defaults);
+			draft = SharedConfigCodec.capture(yaml, generated(dataFolder, "colors.yml"),
+					generated(dataFolder, "transformations.yml"), colors.presets());
+		}
+		RuntimeSnapshot local = new RuntimeSnapshot(settings, language, nextRevision(), draft);
+		if (draft != null) {
+			withShared(local, draft);
+		}
+		return local;
+	}
+
+	public RuntimeSnapshot withShared(RuntimeSnapshot local, String payload) throws IOException, InvalidConfigurationException {
+		SharedConfigCodec.Snapshot shared = SharedConfigCodec.read(payload);
+		Values values = new Values(shared.settings(), new YamlConfiguration());
+		UwuSettings applied = local.settings().withShared(values.integer("high-translation-chance", 0, 100),
+				values.integer("medium-translation-chance", 0, 100), values.integer("low-translation-chance", 0, 100),
+				translation(values), ColorUtil.parse(shared.colors().get("default-translation-color"), "default-translation-color"),
+				ColorSettingsLoader.sharedPresets(shared.colors()), values.bool("default-player-enabled"),
+				TransformationSettingsLoader.read(shared.rules()));
+		return new RuntimeSnapshot(applied, local.language(), nextRevision(), local.localDraft());
+	}
+
+	private long nextRevision() {
+		RuntimeSnapshot published = current;
+		return published == null ? 1 : published.revision() + 1;
+	}
+
+	private YamlConfiguration generated(Path directory, String name) throws IOException, InvalidConfigurationException {
+		YamlConfiguration document = new YamlConfiguration();
+		document.loadFromString(Files.readString(directory.resolve(name)));
+		YamlConfiguration defaults = new YamlConfiguration();
+		defaults.loadFromString(bundled(name));
+		document.setDefaults(defaults);
+		return document;
+	}
+
+	private static TranslationOptions translation(Values values) {
+		return new TranslationOptions(values.bool("translation.enabled"), values.bool("translation.insert-uwu-before-punctuation"),
+				values.bool("translation.suffix-enabled"), values.bool("translation.protect-urls"),
+				values.bool("translation.protect-emails"));
+	}
+
+	private static MariaDbSettings mariaDb(Values values) {
+		String role = values.string("config-sync.role").trim().toLowerCase(Locale.ROOT);
+		if (!List.of("auto", "follower").contains(role)) {
+			throw invalid("config-sync.role", "auto or follower");
+		}
+		String ssl = values.string("mysql_settings.ssl-mode").trim().toLowerCase(Locale.ROOT);
+		if (!List.of("disable", "trust", "verify-ca", "verify-full").contains(ssl)) {
+			throw invalid("mysql_settings.ssl-mode", "disable, trust, verify-ca or verify-full");
+		}
+		return new MariaDbSettings(values.string("mysql_settings.host").trim(), values.integer("mysql_settings.port", 1, 65535),
+				values.string("mysql_settings.database").trim(), values.string("mysql_settings.user").trim(),
+				values.string("mysql_settings.password"), ssl, values.bool("config-sync.enabled"),
+				values.string("config-sync.group").trim(), "auto".equals(role),
+				values.integer("config-sync.priority", Integer.MIN_VALUE, Integer.MAX_VALUE),
+				values.integer("config-sync.check-interval-seconds", 1, 300));
 	}
 
 	private String bundled(String name) throws IOException {
