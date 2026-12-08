@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +27,8 @@ import java.util.function.BiFunction;
 // l18n manager
 public final class LanguageManager {
 	private static final String DEFAULT_LANGUAGE = "en_us.yml";
+	private static final List<String> BUNDLED_LANGUAGES = List.of(DEFAULT_LANGUAGE, "zh_cn.yml", "zh_tw.yml",
+			"ja_jp.yml", "fr_fr.yml", "de_de.yml");
 	private final UWUChatFork plugin;
 	private final MiniMessage miniMessage = MiniMessage.builder().strict(true).build();
 	private final Map<String, String> bundledEnglish;
@@ -45,7 +48,7 @@ public final class LanguageManager {
 		if (!fileName.matches("[a-zA-Z0-9_-]+\\.yml")) {
 			throw new IllegalArgumentException("lang must be a single .yml file name, for example en_us.yml");
 		}
-		for (String bundled : new String[]{DEFAULT_LANGUAGE, "zh_cn.yml"}) {
+		for (String bundled : BUNDLED_LANGUAGES) {
 			Path file = plugin.getDataFolder().toPath().resolve("lang").resolve(bundled);
 			if (!Files.exists(file)) {
 				plugin.saveResource("lang/" + bundled, false);

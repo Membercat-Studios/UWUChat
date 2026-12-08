@@ -14,7 +14,7 @@ translation-colors:
   inherit: inherit
   sunset: ["#FF85AB", "#FFD28A", "#B8A9FF"]
 
-# Draw one preset per transformed message. Weights are relative.
+# Draw one preset per transformed message with its relative weights
 translation-color-groups:
   pastel:
     pink: 3

@@ -2,7 +2,8 @@
 
 # General
 enable: true  # Restart to re-enable after disabling.
-lang: en_us.yml  # Language file in lang/ (en_us.yml or zh_cn.yml).
+# Bundled interface languages: en_us.yml, zh_cn.yml, zh_tw.yml, ja_jp.yml, fr_fr.yml, de_de.yml.
+lang: en_us.yml  # Select a file in lang/.
 
 # Trigger chances
 # Fallback percentages (0-100) for uwu.translate.high, .medium, and .low.
