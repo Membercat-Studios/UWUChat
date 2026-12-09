@@ -4,7 +4,7 @@ UWUChat gives a playful and customizable **UwU** style text transformation for y
 
 ## Requirements and dependencies
 
-UWUChat targets Paper 26.1.2–26.3 on Java 25 and uses Paper's chat and dialog APIs. The chat transformation works with Paper's built-in chat handling and can also work alongside chat formatters.
+UWUChat targets Paper 26.1.2–26.4 on Java 25 and uses Paper's chat and dialog APIs. (Compatibility with Paper 26.4 was checked against build 53 in-game). The chat transformation works with Paper's built-in chat handling and can also work alongside chat formatters.
 
 ## How to install
 
@@ -98,10 +98,10 @@ To add player metadata, formatters with PlaceholderAPI support can also use `%pl
 
 ## Building from source
 
-Use JDK 25 with a [Gradle version that supports Java 25](https://docs.gradle.org/current/userguide/compatibility.html), such as Gradle 9.1 or later. The checked-in wrapper currently points to Gradle 8.14. With a compatible Gradle installation, build against the minimum Paper API from the repository root.
+Use JDK 25 with a [Gradle version that supports Java 25](https://docs.gradle.org/current/userguide/compatibility.html), such as Gradle 9.1 or later. The checked-in wrapper currently points to Gradle 8.14. With a compatible Gradle installation, build against the minimum Paper API from the repository root. The default build uses the minimum Paper API, `26.1.2.build.74-stable`.
 
 ```sh
-gradle clean build -PpaperApiVersion=26.1.2.build.74-stable
+gradle clean build
 ```
 
 The JAR is created in `build/libs/`. For bug reports, include the plugin version, exact Paper build, Java version, and steps to reproduce. [GitHub issues](https://github.com/Membercat-Studios/UWUChat/issues)
